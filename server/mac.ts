@@ -21,7 +21,13 @@ export function backUp(dir: string, day: string) {
   for (const old of days.slice(0, -14)) rmSync(join(backups, old), { recursive: true })
 }
 
-export async function start({ dir, web, migrations, port }: { dir: string; web: string; migrations: string; port: number }) {
+// Where the data is, and where the iPhone's Shortcut saves its files. A run on other data must never collect
+// the real files: it would move them into that data and delete them.
+export const folders = (own = process.env.EXPENSES_DIR) => own === undefined
+  ? { dir: join(homedir(), 'Library/Application Support/Expenses'), phone: join(homedir(), 'Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents/Expenses') }
+  : { dir: own, phone: join(own, 'phone') }
+
+export async function start({ dir, phone, web, migrations, port }: { dir: string; phone: string; web: string; migrations: string; port: number }) {
   // No login here: the app asks for Touch ID before it starts this server.
   async function answer(req: IncomingMessage): Promise<Response> {
     // Any website can point its own name at this Mac; only the app's window uses this address.
@@ -58,6 +64,7 @@ export async function start({ dir, web, migrations, port }: { dir: string; web: 
 
   backUp(dir, new Date().toLocaleDateString('en-CA')) // en-CA writes 2026-12-29
   const postgres = new NetlifyDB({ directory: join(dir, 'db'), logger: console.error })
+  process.env.EXPENSES_PHONE = phone
   process.env.NETLIFY_DB_URL = await postgres.start()
   await postgres.applyMigrations(migrations)
 
@@ -74,13 +81,13 @@ export async function start({ dir, web, migrations, port }: { dir: string; web: 
 if (import.meta.main) {
   const resources = join(import.meta.dirname, '..')
   const { url, stop } = await start({
-    dir: process.env.EXPENSES_DIR ?? join(homedir(), 'Library/Application Support/Expenses'),
+    ...folders(),
     web: join(resources, 'web'), migrations: join(resources, 'migrations'),
     port: 47815, // fixed: the light/dark choice is remembered per address
   })
   // The window holds this pipe open, so it closes however the app ends, even in a crash.
   process.stdin.on('end', () => {
-    setTimeout(() => process.exit(1), 5000)
+    setTimeout(() => process.kill(process.pid, 'SIGKILL'), 5000) // exit() waits for a folder macOS is still asking about
     stop().then(() => process.exit())
   }).resume()
   console.log(url)

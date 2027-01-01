@@ -10,11 +10,11 @@ import type { Data, Expense, Loan, Who } from '../shared/types'
 const dateLimits = () => ({ min: `${FIRST_YEAR}-01-01`, max: `${lastYear(today())}-12-31` })
 
 // Dialog, fields, error line and buttons shared by the forms.
-function RowForm({ title, what, saved, save, onSave, onDelete, onClose, summary, children }: {
-  title: string; what: string; saved: string; save: Save; onSave: () => Promise<void>; onDelete?: () => Promise<void>
+function RowForm({ title, what, saved, why = '', save, onSave, onDelete, onClose, summary, children }: {
+  title: string; what: string; saved: string; why?: string; save: Save; onSave: () => Promise<void>; onDelete?: () => Promise<void>
   onClose: () => void; summary?: ReactNode; children: ReactNode
 }) {
-  const [error, setError] = useState('')
+  const [error, setError] = useState(why)
   const [busy, setBusy] = useState('') // the message the running save or delete will end with
 
   async function run(action: () => Promise<void>, done: string, close: () => void) {
@@ -48,7 +48,8 @@ function RowForm({ title, what, saved, save, onSave, onDelete, onClose, summary,
   )
 }
 
-export function ExpenseForm({ data, expense, save, onClose }: { data: Data; expense: Expense | null; save: Save; onClose: () => void }) {
+// why: what stopped this expense from the iPhone. It isn't saved yet, so there's nothing to delete.
+export function ExpenseForm({ data, expense, why, save, onClose }: { data: Data; expense: Expense | null; why?: string; save: Save; onClose: () => void }) {
   // The id is made here, once, so pressing Save again after a lost connection can't add the expense twice.
   const [id] = useState(() => expense?.id ?? crypto.randomUUID())
   // A removed card is only offered on an expense that already has it.
@@ -67,12 +68,13 @@ export function ExpenseForm({ data, expense, save, onClose }: { data: Data; expe
 
   return (
     <RowForm
-      title={expense ? 'Edit expense' : 'Add expense'}
+      title={why ? 'Fix expense' : expense ? 'Edit expense' : 'Add expense'}
       what="expense"
+      why={why}
       saved={`Saved in ${monthName(f.month)}`}
       save={save}
       onSave={() => putExpense(row)}
-      onDelete={expense ? () => removeRow('expenses', id) : undefined}
+      onDelete={expense && !why ? () => removeRow('expenses', id) : undefined}
       onClose={onClose}
       summary={
         <p className="summary" aria-live="polite">
@@ -87,7 +89,10 @@ export function ExpenseForm({ data, expense, save, onClose }: { data: Data; expe
       <label className="f full"><span>Description</span>
         <input maxLength={200} pattern=".*\S.*" title="A few words" required value={f.description} onChange={e => set({ description: e.target.value })} /></label>
       <label className="f solo"><span>Card</span>
-        <select value={f.card} onChange={e => setWhen(f.date, e.target.value)}>{cards.map(c => <option key={c}>{c}</option>)}</select></label>
+        <select required value={f.card} onChange={e => setWhen(f.date, e.target.value)}>
+          {f.card === '' && <option value="">Pick a card</option>}
+          {cards.map(c => <option key={c}>{c}</option>)}
+        </select></label>
       <label className="f solo"><span>Category</span>
         <select value={f.category} onChange={e => set({ category: e.target.value })}>{Object.keys(CATEGORIES).map(c => <option key={c}>{c}</option>)}</select></label>
       <label className="f"><span>Date</span>

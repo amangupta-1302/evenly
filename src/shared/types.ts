@@ -27,5 +27,11 @@ export interface Loan { id: string; date: string; person: string; reason: string
 
 export interface Data { expenses: Expense[]; months: Month[]; settings: Settings; cards: Card[]; loans: Loan[] }
 
+// A file from the iPhone that couldn't be added, and why. Its expense has card '' when the app has no such card, and is null when the file can't be read.
+export interface Waiting { file: string; expense: Expense | null; why: string }
+
+// problem: why none could be collected, or ''.
+export interface Phone { added: number; waiting: Waiting[]; problem: string }
+
 export type FieldTable = 'months' | 'settings' | 'cards' | 'loans'
 export type FieldValue = number | string | boolean | null

@@ -10,6 +10,7 @@ Run these from the project folder unless it says otherwise. The why behind them 
 | `open -a Expenses` | Open the Mac app |
 | `osascript -e 'quit app "Expenses"'` | Quit the Mac app |
 | `npm test` | Run every test once |
+| `node scripts/make_shortcut.mjs` | Make the iPhone's "Add expense" Shortcut. Press Add Shortcut when it opens, and delete the older one |
 
 ## First time on a new Mac
 

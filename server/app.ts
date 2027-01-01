@@ -1,5 +1,6 @@
 import { getDatabase } from '@netlify/database'
 import { Hono } from 'hono'
+import { collect } from './phone'
 import { addCard, deleteRow, getData, saveExpense, saveLoan, setField, type DB } from './repo'
 import { isFieldTable, isUuid, parseCard, parseExpense, parseField, parseLoan } from './validate'
 
@@ -18,6 +19,8 @@ app.onError((e, c) => {
 })
 
 app.get('/data', async c => c.json(await getData(db()), 200, { 'Cache-Control': 'no-store' }))
+
+app.post('/phone', async c => c.json(await collect(db(), process.env.EXPENSES_PHONE!))) // set by mac.ts
 
 app.put('/expenses/:id', async c => {
   const id = c.req.param('id')

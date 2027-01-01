@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { getData, patchField } from './api'
+import { collectPhone, getData, patchField } from './api'
 import { allowed, monthName, today } from './format'
 import { parseRoute, useHash } from './routes'
 import Categories from './screens/Categories'
@@ -7,9 +7,10 @@ import Expenses from './screens/Expenses'
 import { CardForm, ExpenseForm, LoanForm } from './screens/forms'
 import Monthly from './screens/Monthly'
 import MyExpenses from './screens/MyExpenses'
+import Phone from './screens/Phone'
 import Settings from './screens/Settings'
 import { isRemoved, monthsInUse, type Whose } from './shared/calc'
-import type { Data, Expense, FieldTable, FieldValue, Loan } from './shared/types'
+import type { Data, Expense, FieldTable, FieldValue, Loan, Phone as FromPhone } from './shared/types'
 import { switchTheme } from './theme'
 
 // Runs a change, refreshes, and gives back '' or what went wrong.
@@ -24,7 +25,9 @@ export default function App() {
   const [data, setData] = useState<Data | null>(null)
   const [failed, setFailed] = useState(false)
   const [view, setView] = useState<View>(() => ({ month: today().slice(0, 7), whose: 'Me' }))
-  const [form, setForm] = useState<{ expense: Expense | null } | { loan: Loan | null } | 'card' | null>(null)
+  const [phone, setPhone] = useState<FromPhone>({ added: 0, waiting: [], problem: '' })
+  // why: what stopped an expense from the iPhone, when the form is there to fix it.
+  const [form, setForm] = useState<{ expense: Expense | null; why?: string } | { loan: Loan | null } | 'card' | null>(null)
   const [toast, setToast] = useState('')
   const latest = useRef(0)
 
@@ -39,10 +42,17 @@ export default function App() {
       return false
     }
   }
+  // Runs once the screens have loaded, so a slow iCloud never holds them up.
+  async function collect() {
+    const fresh = await collectPhone().catch((): FromPhone => ({ added: 0, waiting: [], problem: 'Couldn’t check for expenses from your iPhone. Press ⌘R to try again.' }))
+    setPhone(fresh)
+    if (fresh.added && (await reload())) setToast(`${fresh.added} ${fresh.added === 1 ? 'expense' : 'expenses'} added from your iPhone`)
+  }
+  const refresh = async () => { if (await reload()) await collect() }
   useEffect(() => {
-    reload()
+    refresh()
     // Left open in the background, the app would still show yesterday's date and month.
-    const onShow = () => { if (document.visibilityState === 'visible') reload() }
+    const onShow = () => { if (document.visibilityState === 'visible') refresh() }
     document.addEventListener('visibilitychange', onShow)
     return () => document.removeEventListener('visibilitychange', onShow)
   }, [])
@@ -73,6 +83,8 @@ export default function App() {
     if (typeof value === 'number' && !Number.isFinite(value)) { setToast(allowed(field)); return false }
     return (await save(() => patchField(table, key, field, value), 'Saved', allowed(field))) === ''
   }
+  // Collecting again clears the file of the expense that was just fixed.
+  const saveFix: Save = async (...change) => { const problem = await save(...change); if (!problem) collect(); return problem }
 
   if (!data) return <p className="wait" role="status">{failed ? 'Couldn’t load your expenses. Press ⌘R to try again.' : 'Loading…'}</p>
 
@@ -113,6 +125,7 @@ export default function App() {
         {months.map(m => tab(`#/expenses/${m}`, monthName(m), m === opened))}
       </nav>
       <main>
+        <Phone phone={phone} onFix={setForm} />
         {route.name === 'monthly' && <Monthly data={data} saveField={saveField} />}
         {route.name === 'categories' && <Categories {...screen} />}
         {route.name === 'mine' && <MyExpenses {...screen} />}
@@ -121,7 +134,7 @@ export default function App() {
       </main>
       <button type="button" className="btn pri fab phone" onClick={() => setForm({ expense: null })}>Add expense</button>
       {form === 'card' && <CardForm save={save} onClose={() => setForm(null)} />}
-      {form && form !== 'card' && 'expense' in form && <ExpenseForm data={data} expense={form.expense} save={save} onClose={() => setForm(null)} />}
+      {form && form !== 'card' && 'expense' in form && <ExpenseForm data={data} expense={form.expense} why={form.why} save={form.why ? saveFix : save} onClose={() => setForm(null)} />}
       {form && form !== 'card' && 'loan' in form && <LoanForm loan={form.loan} save={save} onClose={() => setForm(null)} />}
       <p className={toast ? 'toast on' : 'toast'} role="status">{toast}</p>
     </>

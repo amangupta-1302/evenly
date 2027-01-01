@@ -5,6 +5,7 @@ import type { Data } from '../shared/types'
 import Expenses from './Expenses'
 import { ExpenseForm } from './forms'
 import MyExpenses from './MyExpenses'
+import Phone from './Phone'
 import Settings from './Settings'
 import Transactions from './Transactions'
 
@@ -62,6 +63,27 @@ test('a removed card is only offered on an expense that already has it, and the 
   expect(offered(data.expenses[0])).toEqual(['UPI', 'Cash'])
   expect(settings(d)).toContain('aria-label="Put back UPI"')
   expect(settings(d)).not.toContain('aria-label="Remove Cash"')
+})
+
+test('from the iPhone: nothing to show means nothing shown; what waits has its reason, and Fix if it can be read', () => {
+  const phone = (change: object) => renderToStaticMarkup(<Phone phone={{ added: 0, waiting: [], problem: '', ...change }} onFix={nothing} />)
+  expect(phone({ added: 2 })).toBe('')
+  expect(phone({ problem: 'Allow it' })).toContain('Allow it')
+  const one = phone({ waiting: [{ file: 'a.json', expense: { ...data.expenses[0], card: '' }, why: 'No such card' }] })
+  expect(one).toContain('1 expense from your iPhone needs fixing')
+  expect(one).toContain('No such card')
+  expect(one).toContain('aria-label="Fix Dinner"')
+  const unread = phone({ waiting: [{ file: 'b.json', expense: null, why: 'Unreadable' }] })
+  expect(unread).toContain('b.json')
+  expect(unread).not.toContain('<button')
+})
+
+test('fixing one from the iPhone: the reason is shown, the card is left to pick, and there is no Delete', () => {
+  const form = (why?: string) => renderToStaticMarkup(<ExpenseForm data={data} expense={{ ...data.expenses[0], card: why ? '' : 'UPI' }} why={why} save={async () => ''} onClose={nothing} />)
+  expect(form('No such card')).toMatch(/Fix expense.*<option value="" selected="">Pick a card<.*No such card/s)
+  expect(form('No such card')).not.toContain('>Delete<')
+  expect(form()).toMatch(/Edit expense.*>Delete</s)
+  expect(form()).not.toContain('Pick a card')
 })
 
 const mine = (d: Data) => renderToStaticMarkup(<MyExpenses data={d} view={{ month: '2026-12', whose: 'Me' }} setView={nothing} onEdit={nothing} />)

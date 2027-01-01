@@ -1,4 +1,4 @@
-import type { Card, Data, Expense, FieldTable, FieldValue, Loan } from './shared/types'
+import type { Card, Data, Expense, FieldTable, FieldValue, Loan, Phone } from './shared/types'
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init)
@@ -10,6 +10,8 @@ const json = (method: string, body: unknown): RequestInit =>
   ({ method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 
 export const getData = () => request<Data>('/api/data')
+
+export const collectPhone = () => request<Phone>('/api/phone', { method: 'POST' })
 
 export const putExpense = ({ id, ...e }: Expense) => request<void>(`/api/expenses/${id}`, json('PUT', e))
 

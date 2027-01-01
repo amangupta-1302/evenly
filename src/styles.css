@@ -130,6 +130,10 @@ td.in:has(.entry) { padding: 0 }
 .row .entry { width: 170px; flex: none }
 .row .btn { margin: 5px }
 .row select { display: flex; align-items: center; min-height: 32px; margin-left: -8px; padding: 4px 8px; border: 1px solid var(--edge); border-radius: 8px; background: var(--bg) }
+.waiting { margin-bottom: 24px }
+.waiting p { margin-bottom: 8px }
+.waiting .row { padding-block: 6px }
+.waiting .row > :only-child { padding-right: 12px }
 
 /* Dropdown lists: drawn by the page for mouse users, so they stay inside the window. Phones and older browsers keep their own picker. */
 @supports (appearance: base-select) {

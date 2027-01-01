@@ -9,7 +9,7 @@ export const isUuid = (s: string): boolean => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]
 const maxYear = () => lastYear(new Date().toISOString())
 
 // A real calendar date: '2026-02-30' parses but rolls over to March, so compare it back.
-function isDate(s: unknown): s is string {
+export function isDate(s: unknown): s is string {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s) || !yearAllowed(s, maxYear())) return false
   const t = Date.parse(`${s}T00:00:00Z`)
   return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s

@@ -4,7 +4,7 @@ import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeAll, expect, test } from 'vitest'
-import { backUp, start } from './mac'
+import { backUp, folders, start } from './mac'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const tea = {
@@ -20,7 +20,20 @@ beforeAll(async () => {
   mkdirSync(web)
   writeFileSync(join(web, 'index.html'), '<title>Expenses</title>')
   writeFileSync(join(dir, 'private.txt'), 'private')
-  mac = await start({ dir, web, migrations: './server/migrations', port: 0 })
+  mac = await start({ ...folders(dir), web, migrations: './server/migrations', port: 0 })
+})
+
+test('a run on other data never looks in the real iPhone folder', () => {
+  expect(folders('/tmp/try')).toEqual({ dir: '/tmp/try', phone: '/tmp/try/phone' })
+  expect(folders('').phone).toBe('phone') // what EXPENSES_DIR="$(a failed mktemp)" gives
+  expect(folders().phone).toMatch(/Mobile Documents/)
+})
+
+test('expenses from the iPhone are added when the app’s window asks', async () => {
+  const collect = (origin: string) => fetch(`${mac.url}/api/phone`, { method: 'POST', headers: { origin } })
+  expect((await collect('https://evil.example')).status).toBe(403)
+  expect(await (await collect(mac.url)).json()).toEqual({ added: 0, waiting: [], problem: '' })
+  expect(readdirSync(join(dir, 'phone')).sort()).toEqual(['lists.json', 'new'])
 })
 
 // fetch won't send a made-up Host or an uncleaned path, so go one level lower.
@@ -71,7 +84,7 @@ test('only files in the web folder are served', async () => {
 
 test('a second copy is refused before it touches the data', async () => {
   const other = temp()
-  await expect(start({ dir: other, web, migrations: './server/migrations', port: Number(new URL(mac.url).port) })).rejects.toThrow('EADDRINUSE')
+  await expect(start({ ...folders(other), web, migrations: './server/migrations', port: Number(new URL(mac.url).port) })).rejects.toThrow('EADDRINUSE')
   expect(readdirSync(other)).toEqual([])
 })
 

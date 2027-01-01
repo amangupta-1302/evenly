@@ -11,8 +11,8 @@ Expenses happen away from the Mac. Today they have to be remembered and typed in
 ## How it works
 
 ```
-iPhone                          iCloud Drive/Shortcuts/Expenses/           Mac app
-"Add expense" Shortcut ───────► new/2027-01-01 201530.json ─────────► checks it, saves it, deletes the file
+iPhone                          iCloud Drive/Shortcuts/Evenly/             Mac app
+"Add to Evenly" Shortcut ─────► new/2027-01-01 201530.json ─────────► checks it, saves it, deletes the file
 asks the questions  ◄────────── lists.json ◄───────────────────────── cards, categories, names, months
 ```
 
@@ -57,7 +57,7 @@ The phone sends the words that were picked, and the Mac turns them into what it 
 - **Never twice.** The expense's id is made from the file's contents, and `saved` has the seconds, so two identical teas still count as two. If the id is already in the database, the file is deleted and the expense is left alone, so a later edit is never overwritten.
 - **Never silent.** Every file is either added or shown in the app with the reason.
 - **Same checks as the form.** It goes through `parseExpense`, then `saveExpense`.
-- **Real files only for real data.** With `EXPENSES_DIR` set, the phone folder is inside that folder. Otherwise a test run would move real expenses into throwaway data and delete the files.
+- **Real files only for real data.** With `EVENLY_DIR` set, the phone folder is inside that folder. Otherwise a test run would move real expenses into throwaway data and delete the files.
 - **Never in the way.** A file gets 3 seconds to be read, in a separate process that can be stopped. Read inside the server, one stuck download kept the app from quitting.
 - **No iCloud, no problem.** If the folder isn't there, nothing is shown and the app works as it does today.
 
@@ -89,7 +89,7 @@ Saving from **Fix** uses the file's own id, so the next collection sees it is sa
 
 No database change and no new package.
 
-**Tests**, on a real Postgres like the others: every field carries over, automatic and picked settle months, each row of the table above, the same file twice, an expense edited before its file shows up again, and that `EXPENSES_DIR` never leads to the real folder.
+**Tests**, on a real Postgres like the others: every field carries over, automatic and picked settle months, each row of the table above, the same file twice, an expense edited before its file shows up again, and that `EVENLY_DIR` never leads to the real folder.
 
 ## Left out
 

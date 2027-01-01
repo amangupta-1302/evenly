@@ -11,21 +11,21 @@ const tea = {
   date: '2026-12-10', card: 'UPI', description: 'Tea', category: 'Food & Dining', amount: 20.55,
   discountPct: null, discountRs: null, refund: false, who: 'Shared', month: '2026-12',
 }
-const temp = () => mkdtempSync(join(tmpdir(), 'expenses-'))
+const temp = () => mkdtempSync(join(tmpdir(), 'evenly-'))
 const dir = temp()
 const web = join(dir, 'web')
 let mac: Awaited<ReturnType<typeof start>>
 
 beforeAll(async () => {
   mkdirSync(web)
-  writeFileSync(join(web, 'index.html'), '<title>Expenses</title>')
+  writeFileSync(join(web, 'index.html'), '<title>Evenly</title>')
   writeFileSync(join(dir, 'private.txt'), 'private')
   mac = await start({ ...folders(dir), web, migrations: './server/migrations', port: 0 })
 })
 
 test('a run on other data never looks in the real iPhone folder', () => {
   expect(folders('/tmp/try')).toEqual({ dir: '/tmp/try', phone: '/tmp/try/phone' })
-  expect(folders('').phone).toBe('phone') // what EXPENSES_DIR="$(a failed mktemp)" gives
+  expect(folders('').phone).toBe('phone') // what EVENLY_DIR="$(a failed mktemp)" gives
   expect(folders().phone).toMatch(/Mobile Documents/)
 })
 
@@ -44,7 +44,7 @@ const raw = (path: string, host: string) => new Promise<number>((resolve, reject
 test('the page opens', async () => {
   const res = await fetch(mac.url)
   expect(res.headers.get('content-type')).toBe('text/html')
-  expect(await res.text()).toBe('<title>Expenses</title>')
+  expect(await res.text()).toBe('<title>Evenly</title>')
 })
 
 test('an expense saves and loads', async () => {

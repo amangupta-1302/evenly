@@ -20,7 +20,7 @@ app.onError((e, c) => {
 
 app.get('/data', async c => c.json(await getData(db()), 200, { 'Cache-Control': 'no-store' }))
 
-app.post('/phone', async c => c.json(await collect(db(), process.env.EXPENSES_PHONE!))) // set by mac.ts
+app.post('/phone', async c => c.json(await collect(db(), process.env.EVENLY_PHONE!))) // set by mac.ts
 
 app.put('/expenses/:id', async c => {
   const id = c.req.param('id')

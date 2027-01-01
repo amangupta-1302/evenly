@@ -2,15 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleName</key><string>Expenses</string>
-	<key>CFBundleExecutable</key><string>Expenses</string>
-	<key>CFBundleIdentifier</key><string>local.expenses</string>
-	<key>CFBundleIconFile</key><string>Expenses</string>
+	<key>CFBundleName</key><string>Evenly</string>
+	<key>CFBundleExecutable</key><string>Evenly</string>
+	<key>CFBundleIdentifier</key><string>local.evenly</string>
+	<key>CFBundleIconFile</key><string>Evenly</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>1.0</string>
 	<key>CFBundleVersion</key><string>1</string>
 	<key>NSHighResolutionCapable</key><true/>
-	<key>NSFileProviderDomainUsageDescription</key><string>To add the expenses you saved on your iPhone.</string>
+	<key>NSFileProviderDomainUsageDescription</key><string>To add what you saved on your iPhone.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict>

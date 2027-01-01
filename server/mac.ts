@@ -1,4 +1,4 @@
-// The Mac app's server: the built screens and the API, for this Mac only. macapp/Expenses.swift opens it in a window.
+// The Mac app's server: the built screens and the API, for this Mac only. macapp/Evenly.swift opens it in a window.
 import { NetlifyDB } from '@netlify/database-dev'
 import { constants, cpSync, existsSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -23,8 +23,8 @@ export function backUp(dir: string, day: string) {
 
 // Where the data is, and where the iPhone's Shortcut saves its files. A run on other data must never collect
 // the real files: it would move them into that data and delete them.
-export const folders = (own = process.env.EXPENSES_DIR) => own === undefined
-  ? { dir: join(homedir(), 'Library/Application Support/Expenses'), phone: join(homedir(), 'Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents/Expenses') }
+export const folders = (own = process.env.EVENLY_DIR) => own === undefined
+  ? { dir: join(homedir(), 'Library/Application Support/Evenly'), phone: join(homedir(), 'Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents/Evenly') }
   : { dir: own, phone: join(own, 'phone') }
 
 export async function start({ dir, phone, web, migrations, port }: { dir: string; phone: string; web: string; migrations: string; port: number }) {
@@ -64,7 +64,7 @@ export async function start({ dir, phone, web, migrations, port }: { dir: string
 
   backUp(dir, new Date().toLocaleDateString('en-CA')) // en-CA writes 2026-12-29
   const postgres = new NetlifyDB({ directory: join(dir, 'db'), logger: console.error })
-  process.env.EXPENSES_PHONE = phone
+  process.env.EVENLY_PHONE = phone
   process.env.NETLIFY_DB_URL = await postgres.start()
   await postgres.applyMigrations(migrations)
 

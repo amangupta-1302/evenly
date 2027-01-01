@@ -7,7 +7,7 @@ export default function Phone({ phone: { waiting, problem }, onFix }: { phone: F
   return (
     <section className="waiting" aria-label="From your iPhone">
       {problem && <p className="error">{problem}</p>}
-      {waiting.length > 0 && <p><b>{waiting.length === 1 ? '1 expense from your iPhone needs' : `${waiting.length} expenses from your iPhone need`} fixing</b></p>}
+      {waiting.length > 0 && <p><b>{waiting.length === 1 ? '1 entry from your iPhone needs' : `${waiting.length} entries from your iPhone need`} fixing</b></p>}
       {waiting.length > 0 && (
         <div className="rows">
           {waiting.map(w => (

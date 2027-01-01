@@ -25,7 +25,7 @@ export default function Expenses({ data, month, setTab, onEdit }: {
       </div>
       <Table
         key={month} // each month starts unfiltered
-        label={`Expenses in ${name}`}
+        label={`Entries in ${name}`}
         className="tx wide"
         rows={inMonth(data, month)}
         rowKey={e => e.id}

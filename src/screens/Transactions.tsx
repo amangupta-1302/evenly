@@ -4,7 +4,7 @@ import { amountFor, cardColour, inMonth, whoName, type Whose } from '../shared/c
 import { CATEGORIES, WHO } from '../shared/lists'
 import type { Data, Expense } from '../shared/types'
 
-// The list under Category Split and My Expenses.
+// The list under Category Split and My Spending.
 export default function Transactions({ data, month, whose, onEdit }: { data: Data; month: string; whose: Whose; onEdit: (e: Expense) => void }) {
   const amount = amountFor(data, whose)
   const name = whose === 'Me' ? 'My share' : 'Amount'

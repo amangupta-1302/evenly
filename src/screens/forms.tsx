@@ -68,8 +68,8 @@ export function ExpenseForm({ data, expense, why, save, onClose }: { data: Data;
 
   return (
     <RowForm
-      title={why ? 'Fix expense' : expense ? 'Edit expense' : 'Add expense'}
-      what="expense"
+      title={why ? 'Fix' : expense ? 'Edit' : 'Add'}
+      what="entry"
       why={why}
       saved={`Saved in ${monthName(f.month)}`}
       save={save}

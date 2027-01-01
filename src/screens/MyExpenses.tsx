@@ -12,7 +12,7 @@ export default function MyExpenses({ data, view, setView, onEdit }: ScreenProps)
   }).filter(m => m.month <= today().slice(0, 7) || m.cards || m.electricity) // rent alone would list every month to come
   return (
     <>
-      <h1>My Expenses</h1>
+      <h1>My Spending</h1>
       <div className="picks">
         <Pick label="Pick a month" value={view.month} options={monthsInUse(data, today())} name={monthName} onChange={month => setView({ month })} />
         <Figure label="Total I spent" value={rupees(sum(all, r => r.value))} />

@@ -8,7 +8,7 @@ import type { Data, Loan, Settings as Flat } from '../shared/types'
 function download(data: Data) {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob(['\ufeff', toCsv(data)], { type: 'text/csv' })) // the BOM makes Excel read ₹ correctly
-  link.download = `expenses-${today()}.csv`
+  link.download = `evenly-${today()}.csv`
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
 }
@@ -28,7 +28,7 @@ export default function Settings({ data, saveField, setTab, onAddCard, onLoan }:
 
   const inUse = data.cards.filter(c => !c.removed)
   const removeCard = (card: string, removed: boolean) => {
-    if (!removed || confirm(`Remove ${card}? Its expenses stay, but you can’t pick it for new ones.`)) saveField('cards', card, 'removed', removed)
+    if (!removed || confirm(`Remove ${card}? Its entries stay, but you can’t pick it for new ones.`)) saveField('cards', card, 'removed', removed)
   }
 
   const tabs = monthsInUse(data, today())
@@ -51,7 +51,7 @@ export default function Settings({ data, saveField, setTab, onAddCard, onLoan }:
       </div>
 
       <div className="head section">
-        <div><h2>Cards</h2><p>A new name also shows on the card’s past expenses.</p></div>
+        <div><h2>Cards</h2><p>A new name also shows on the card’s past entries.</p></div>
         <button type="button" className="btn" onClick={onAddCard}>Add card</button>
       </div>
       <Table
@@ -79,7 +79,7 @@ export default function Settings({ data, saveField, setTab, onAddCard, onLoan }:
       <div className="rows">
         {months.map(m => ({ m, count: inMonth(data, m).length })).map(({ m, count }) => (
           <div className="row" key={m}>
-            <span><a className="link" href={`#/expenses/${m}`}>{monthName(m)}</a> <span className="dim">{count} {count === 1 ? 'expense' : 'expenses'}</span></span>
+            <span><a className="link" href={`#/expenses/${m}`}>{monthName(m)}</a> <span className="dim">{count} {count === 1 ? 'entry' : 'entries'}</span></span>
             <RemoveButton name={monthName(m)} removed={isRemoved(data, m)} only={tabs.length === 1} onSet={removed => setTab(m, !removed)} />
           </div>
         ))}
@@ -116,7 +116,7 @@ export default function Settings({ data, saveField, setTab, onAddCard, onLoan }:
       />
 
       <h2>Backup</h2>
-      <p>Every expense in one file that opens in Excel or Google Sheets.</p>
+      <p>Every entry in one file that opens in Excel or Google Sheets.</p>
       <button type="button" className="btn" onClick={() => download(data)}>Download CSV</button>
     </>
   )

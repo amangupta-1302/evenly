@@ -44,9 +44,9 @@ export default function App() {
   }
   // Runs once the screens have loaded, so a slow iCloud never holds them up.
   async function collect() {
-    const fresh = await collectPhone().catch((): FromPhone => ({ added: 0, waiting: [], problem: 'Couldn’t check for expenses from your iPhone. Press ⌘R to try again.' }))
+    const fresh = await collectPhone().catch((): FromPhone => ({ added: 0, waiting: [], problem: 'Couldn’t check for entries from your iPhone. Press ⌘R to try again.' }))
     setPhone(fresh)
-    if (fresh.added && (await reload())) setToast(`${fresh.added} ${fresh.added === 1 ? 'expense' : 'expenses'} added from your iPhone`)
+    if (fresh.added && (await reload())) setToast(`${fresh.added} ${fresh.added === 1 ? 'entry' : 'entries'} added from your iPhone`)
   }
   const refresh = async () => { if (await reload()) await collect() }
   useEffect(() => {
@@ -96,7 +96,7 @@ export default function App() {
   const opened = route.name !== 'expenses' ? null : isRemoved(data, route.month) ? route.month : existing(route.month)
   const setTab = (month: string, shown: boolean) => {
     const name = monthName(month)
-    if (shown || confirm(`Remove ${name} from the tabs? Its amounts stay in Monthly Split and My Expenses.`))
+    if (shown || confirm(`Remove ${name} from the tabs? Its amounts stay in Monthly Split and My Spending.`))
       save(() => patchField('months', month, 'tab', shown), shown ? `${name} is in the tabs` : `${name} removed`)
   }
   const screen: ScreenProps = { data, view: shown, setView: change => setView({ ...shown, ...change }), onEdit: expense => setForm({ expense }) }
@@ -105,7 +105,7 @@ export default function App() {
   return (
     <>
       <div className="top">
-        <strong>Expenses</strong>
+        <strong>Evenly</strong>
         <button type="button" className="btn icon" aria-label="Refresh" title="Refresh" onClick={() => location.reload()}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8.3M21 3v5.3h-5.3" /></svg>
         </button>
@@ -115,12 +115,12 @@ export default function App() {
         <a className="btn icon" href="#/settings" aria-label="Settings" title="Settings" aria-current={route.name === 'settings' ? 'page' : undefined}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="9" strokeWidth="3" strokeDasharray="3.534" /></svg>
         </a>
-        <button type="button" className="btn pri desk" onClick={() => setForm({ expense: null })}>Add expense</button>
+        <button type="button" className="btn pri desk" onClick={() => setForm({ expense: null })}>Add</button>
       </div>
       <nav className="nav" aria-label="Sections">
         {tab('#/', 'Monthly Split', route.name === 'monthly')}
         {tab('#/categories', 'Category Split', route.name === 'categories')}
-        {tab('#/mine', 'My Expenses', route.name === 'mine')}
+        {tab('#/mine', 'My Spending', route.name === 'mine')}
         {/* shortcut: one tab per month, add a month picker when a year of tabs gets long */}
         {months.map(m => tab(`#/expenses/${m}`, monthName(m), m === opened))}
       </nav>
@@ -132,7 +132,7 @@ export default function App() {
         {opened && <Expenses data={data} month={opened} setTab={setTab} onEdit={screen.onEdit} />}
         {route.name === 'settings' && <Settings data={data} saveField={saveField} setTab={setTab} onAddCard={() => setForm('card')} onLoan={loan => setForm({ loan })} />}
       </main>
-      <button type="button" className="btn pri fab phone" onClick={() => setForm({ expense: null })}>Add expense</button>
+      <button type="button" className="btn pri fab phone" onClick={() => setForm({ expense: null })}>Add</button>
       {form === 'card' && <CardForm save={save} onClose={() => setForm(null)} />}
       {form && form !== 'card' && 'expense' in form && <ExpenseForm data={data} expense={form.expense} why={form.why} save={form.why ? saveFix : save} onClose={() => setForm(null)} />}
       {form && form !== 'card' && 'loan' in form && <LoanForm loan={form.loan} save={save} onClose={() => setForm(null)} />}

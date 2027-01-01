@@ -1,4 +1,4 @@
-// Makes the iPhone's "Add expense" Shortcut and opens it in the Shortcuts app to be added. iCloud then puts it on the phone.
+// Makes the iPhone's "Add to Evenly" Shortcut and opens it in the Shortcuts app to be added. iCloud then puts it on the phone.
 // server/phone.ts reads the files it saves. It was written from what exported Shortcuts look like: Apple has no docs for the format.
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -33,7 +33,7 @@ const ask = (prompt, type, more = {}) => add('ask', { WFAskActionPrompt: prompt,
 const askNumber = prompt => ask(prompt, 'Number', { WFAskActionAllowsDecimalNumbers: true, WFAskActionAllowsNegativeNumbers: false })
 const choose = (prompt, from, more = {}) => add('choosefromlist', { WFInput: attach(from), WFChooseFromListActionPrompt: prompt, ...more })
 
-const lists = add('detect.dictionary', { WFInput: attach(add('documentpicker.open', { WFGetFilePath: 'Expenses/lists.json', WFShowFilePicker: false, WFFileErrorIfNotFound: true })) })
+const lists = add('detect.dictionary', { WFInput: attach(add('documentpicker.open', { WFGetFilePath: 'Evenly/lists.json', WFShowFilePicker: false, WFFileErrorIfNotFound: true })) })
 const list = key => add('getvalueforkey', { WFInput: attach(lists), WFDictionaryKey: key, WFGetDictionaryValueType: 'Value' })
 
 set('Date', add('date', { WFDateActionMode: 'Current Date' }))
@@ -76,11 +76,11 @@ const entry = add('dictionary', {
 })
 add('documentpicker.save', {
   WFInput: attach(add('gettext', { WFTextActionText: text`${entry}` })), // a dictionary as text is JSON
-  WFAskWhereToSave: false, WFSaveFileOverwrite: false, WFFileDestinationPath: text`Expenses/new/${as(now, 'yyyy-MM-dd HHmmss')}.json`,
+  WFAskWhereToSave: false, WFSaveFileOverwrite: false, WFFileDestinationPath: text`Evenly/new/${as(now, 'yyyy-MM-dd HHmmss')}.json`,
 })
-add('notification', { WFNotificationActionTitle: 'Expense saved', WFNotificationActionBody: text`${description}: ₹${amount}`, WFNotificationActionSound: false })
+add('notification', { WFNotificationActionTitle: 'Saved to Evenly', WFNotificationActionBody: text`${description}: ₹${amount}`, WFNotificationActionSound: false })
 
-const dir = mkdtempSync(join(tmpdir(), 'shortcut-')), plain = join(dir, 'plain.shortcut'), signed = join(dir, 'Add expense.shortcut')
+const dir = mkdtempSync(join(tmpdir(), 'shortcut-')), plain = join(dir, 'plain.shortcut'), signed = join(dir, 'Add to Evenly.shortcut')
 writeFileSync(plain, JSON.stringify({
   WFWorkflowClientVersion: '1200', WFWorkflowMinimumClientVersion: 900, WFWorkflowMinimumClientVersionString: '900',
   WFWorkflowIcon: { WFWorkflowIconGlyphNumber: 59511, WFWorkflowIconStartColor: 463140863 },

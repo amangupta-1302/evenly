@@ -58,7 +58,7 @@ export async function collect(db: DB, dir: string, ms = 3000): Promise<Phone> {
     names = (await readdir(inbox)).filter(name => !name.startsWith('.')).sort() // .DS_Store and the like
   } catch (e) {
     console.error(e)
-    return { added, waiting, problem: 'The app can’t open iCloud Drive, so expenses from your iPhone aren’t being added. Allow Expenses in System Settings → Privacy & Security → Files & Folders, then press ⌘R.' }
+    return { added, waiting, problem: 'The app can’t open iCloud Drive, so entries from your iPhone aren’t being added. Allow Evenly in System Settings → Privacy & Security → Files & Folders, then press ⌘R.' }
   }
   const texts = await Promise.allSettled(names.map(name => readSoon(join(inbox, name), ms)))
 
@@ -81,7 +81,7 @@ export async function collect(db: DB, dir: string, ms = 3000): Promise<Phone> {
       await rm(join(inbox, file), { force: true }) // only now that the database has it
     } catch (e) {
       console.error(e)
-      waiting.push({ file, expense: null, why: 'This file couldn’t be read. The app tries again each time it opens. If it stays, delete it in iCloud Drive → Shortcuts → Expenses → new.' })
+      waiting.push({ file, expense: null, why: 'This file couldn’t be read. The app tries again each time it opens. If it stays, delete it in iCloud Drive → Shortcuts → Evenly → new.' })
     }
   }
 

@@ -4,11 +4,11 @@ import SwiftUI
 import WebKit
 
 @main
-struct ExpensesApp: App {
+struct EvenlyApp: App {
     @NSApplicationDelegateAdaptor private var main: Main
 
     var body: some Scene {
-        Window("Expenses", id: "main") {
+        Window("Evenly", id: "main") {
             Page(web: main.web).frame(minWidth: 380, minHeight: 500)
         }
         .defaultSize(width: 1200, height: 800)
@@ -37,7 +37,7 @@ final class Main: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDel
         // Ask before the server starts: once it runs, any browser on this Mac can open its address.
         Task { @MainActor in
             do {
-                if try await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "open your expenses") { startServer() }
+                if try await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "open your spending") { startServer() }
             } catch LAError.userCancel {
                 NSApp.terminate(nil)
             } catch {
@@ -47,7 +47,7 @@ final class Main: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDel
     }
 
     private func startServer() {
-        let log = NSHomeDirectory() + "/Library/Logs/Expenses.log"
+        let log = NSHomeDirectory() + "/Library/Logs/Evenly.log"
         FileManager.default.createFile(atPath: log, contents: nil)
         server.executableURL = URL(fileURLWithPath: "/opt/homebrew/bin/node")
         server.arguments = [Bundle.main.resourcePath! + "/server/mac.js"]
@@ -55,7 +55,7 @@ final class Main: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDel
         server.standardOutput = output
         server.standardError = FileHandle(forWritingAtPath: log)
         server.terminationHandler = { _ in
-            DispatchQueue.main.async { self.fail("Open it again. If it still won’t start, the reason is in Library/Logs/Expenses.log in your home folder.") }
+            DispatchQueue.main.async { self.fail("Open it again. If it still won’t start, the reason is in Library/Logs/Evenly.log in your home folder.") }
         }
         // The server prints its address once it's ready.
         output.fileHandleForReading.readabilityHandler = { handle in
@@ -76,7 +76,7 @@ final class Main: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDel
 
     private func fail(_ why: String) {
         let alert = NSAlert()
-        alert.messageText = "Expenses has stopped"
+        alert.messageText = "Evenly has stopped"
         alert.informativeText = why
         alert.runModal()
         NSApp.terminate(nil)

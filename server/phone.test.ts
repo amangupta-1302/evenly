@@ -8,8 +8,8 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { collect } from './phone'
 import { getData, saveExpense, setField, type DB } from './repo'
 
-const home = mkdtempSync(join(tmpdir(), 'expenses-'))
-const dir = join(home, 'Expenses'), inbox = join(dir, 'new')
+const home = mkdtempSync(join(tmpdir(), 'evenly-'))
+const dir = join(home, 'Evenly'), inbox = join(dir, 'new')
 let server: NetlifyDB
 let db: DB
 
@@ -128,7 +128,7 @@ test('a folder macOS won’t open says what to do', async () => {
 })
 
 test('without iCloud Drive nothing happens, and no folder is made', async () => {
-  expect(await collect(db, join(home, 'missing', 'Expenses'))).toEqual({ added: 0, waiting: [], problem: '' })
+  expect(await collect(db, join(home, 'missing', 'Evenly'))).toEqual({ added: 0, waiting: [], problem: '' })
   expect(existsSync(join(home, 'missing'))).toBe(false)
 })
 

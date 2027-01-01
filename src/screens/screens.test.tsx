@@ -70,7 +70,7 @@ test('from the iPhone: nothing to show means nothing shown; what waits has its r
   expect(phone({ added: 2 })).toBe('')
   expect(phone({ problem: 'Allow it' })).toContain('Allow it')
   const one = phone({ waiting: [{ file: 'a.json', expense: { ...data.expenses[0], card: '' }, why: 'No such card' }] })
-  expect(one).toContain('1 expense from your iPhone needs fixing')
+  expect(one).toContain('1 entry from your iPhone needs fixing')
   expect(one).toContain('No such card')
   expect(one).toContain('aria-label="Fix Dinner"')
   const unread = phone({ waiting: [{ file: 'b.json', expense: null, why: 'Unreadable' }] })
@@ -80,9 +80,9 @@ test('from the iPhone: nothing to show means nothing shown; what waits has its r
 
 test('fixing one from the iPhone: the reason is shown, the card is left to pick, and there is no Delete', () => {
   const form = (why?: string) => renderToStaticMarkup(<ExpenseForm data={data} expense={{ ...data.expenses[0], card: why ? '' : 'UPI' }} why={why} save={async () => ''} onClose={nothing} />)
-  expect(form('No such card')).toMatch(/Fix expense.*<option value="" selected="">Pick a card<.*No such card/s)
+  expect(form('No such card')).toMatch(/>Fix<.*<option value="" selected="">Pick a card<.*No such card/s)
   expect(form('No such card')).not.toContain('>Delete<')
-  expect(form()).toMatch(/Edit expense.*>Delete</s)
+  expect(form()).toMatch(/>Edit<.*>Delete<.*>Save entry</s)
   expect(form()).not.toContain('Pick a card')
 })
 
@@ -91,20 +91,20 @@ const mine = (d: Data) => renderToStaticMarkup(<MyExpenses data={d} view={{ mont
 const firstCells = (html: string, table: string) =>
   [...html.split(`aria-label="${table}"`)[1].split('</table>')[0].matchAll(/<tr><td[^>]*>([^<]*)/g)].map(m => m[1])
 
-test('My Expenses: shares stay sensible when a refund cancels the spending', () => {
+test('My Spending: shares stay sensible when a refund cancels the spending', () => {
   const refund = { ...data.expenses[0], id: 'z', category: 'Travel', refund: true }
   const html = mine({ ...data, expenses: [...data.expenses, refund] })
   const share = (name: string) => html.match(new RegExp(`<td[^>]*>${name}</td><td[^>]*>[^<]*</td><td[^>]*>.*?>(\\d+%)</span></td>`))![1]
   expect([share('Health'), share('Travel')]).toEqual(['100%', '0%'])
 })
 
-test('My Expenses: categories run from most to least, without the empty ones', () => {
+test('My Spending: categories run from most to least, without the empty ones', () => {
   const food = { ...data.expenses[0], id: 'z', category: 'Food & Dining', amount: 900 }
   const html = mine({ ...data, expenses: [...data.expenses, food], settings: { ...data.settings, rent: 1600 } })
   expect(firstCells(html, 'What I spent by category')).toEqual(['Food &amp; Dining', 'Rent (my share)', 'Health'])
 })
 
-test('My Expenses: a month ahead is listed only once I have spending in it', () => {
+test('My Spending: a month ahead is listed only once I have spending in it', () => {
   vi.setSystemTime('2027-01-15T12:00:00')
   try {
     const later = (month: string, who: 'Me' | 'Roommate') => ({ ...data.expenses[0], id: month, month, who })
@@ -117,7 +117,7 @@ test('My Expenses: a month ahead is listed only once I have spending in it', () 
   }
 })
 
-test('My Expenses: the transactions start folded, and the fold says how many are mine', () => {
+test('My Spending: the transactions start folded, and the fold says how many are mine', () => {
   const his = { ...data.expenses[0], id: 'z', who: 'Roommate' as const }
   const [, summary, inside] = mine({ ...data, expenses: [...data.expenses, his] }).match(/<details class="fold"><summary>(.*?)<\/summary>(.*)<\/details>/)!
   expect(summary).toBe('Transactions behind these numbers (1)')

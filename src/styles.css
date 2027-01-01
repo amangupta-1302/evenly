@@ -169,7 +169,7 @@ svg .big { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums
 svg .lead { fill: none; stroke: var(--line) }
 .donut.phone { max-width: 280px; margin: auto }
 
-/* My Expenses: two tables side by side when there's room, and a list that starts folded. */
+/* My Spending: two tables side by side when there's room, and a list that starts folded. */
 .pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; max-width: 620px }
 .pair h2 { margin-top: 0 }
 @media (min-width: 1200px) { .pair { max-width: none; grid-template-columns: minmax(420px, 540px) minmax(0, 620px) } }

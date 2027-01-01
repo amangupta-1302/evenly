@@ -1,6 +1,6 @@
 import { lastYear, overDiscounted, yearAllowed } from '../src/shared/calc'
-import { CARDS, CATEGORIES, WHO } from '../src/shared/lists'
-import type { Expense, FieldTable, Loan } from '../src/shared/types'
+import { CATEGORIES, WHO } from '../src/shared/lists'
+import type { Card, Expense, FieldTable, FieldValue, Loan } from '../src/shared/types'
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 
@@ -24,6 +24,8 @@ const money: Check = v => typeof v === 'number' && v >= 0 && v <= 1e8 && +v.toFi
 const paid: Check = v => money(v) && v !== 0
 const fraction: Check = v => typeof v === 'number' && v >= 0 && v <= 1
 const day = (max: number): Check => v => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= max
+const isName = (max: number): Check => v => typeof v === 'string' && v !== '' && v === v.trim() && v.length <= max
+const yesNo: Check = v => typeof v === 'boolean'
 const orBlank = (check: Check): Check => v => v === null || check(v)
 const oneOf = (list: object): Check => v => typeof v === 'string' && Object.hasOwn(list, v)
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
@@ -32,8 +34,9 @@ export function parseExpense(b: unknown): Omit<Expense, 'id'> | null {
   if (!isObject(b)) return null
   const { date, card, category, amount, discountPct, discountRs, refund, who, month } = b
   const description = text(b.description)
-  const ok = isDate(date) && oneOf(CARDS)(card) && description !== '' && description.length <= 200 && oneOf(CATEGORIES)(category) && paid(amount)
-    && orBlank(fraction)(discountPct) && orBlank(money)(discountRs) && typeof refund === 'boolean' && oneOf(WHO)(who) && isSettleMonth(month)
+  // Whether there is such a card is checked by the database.
+  const ok = isDate(date) && isName(40)(card) && description !== '' && description.length <= 200 && oneOf(CATEGORIES)(category) && paid(amount)
+    && orBlank(fraction)(discountPct) && orBlank(money)(discountRs) && yesNo(refund) && oneOf(WHO)(who) && isSettleMonth(month)
   const expense = { date, card, description, category, amount, discountPct, discountRs, refund, who, month } as Omit<Expense, 'id'>
   return ok && !overDiscounted(expense) ? expense : null
 }
@@ -46,18 +49,24 @@ export function parseLoan(b: unknown): Omit<Loan, 'id'> | null {
   return ok ? ({ date, person, reason, amount, received } as Omit<Loan, 'id'>) : null
 }
 
+export function parseCard(b: unknown): Pick<Card, 'name' | 'cycleStart'> | null {
+  if (!isObject(b)) return null
+  const card = { name: text(b.name), cycleStart: b.cycleStart as Card['cycleStart'] }
+  return FIELDS.cards.fields.name(card.name) && FIELDS.cards.fields.cycleStart(card.cycleStart) ? card : null
+}
+
 const FIELDS: Record<FieldTable, { key: (s: string) => boolean; fields: Record<string, Check> }> = {
-  months: { key: isSettleMonth, fields: { electricity: orBlank(money), received: orBlank(money) } },
-  settings: { key: s => s === 'flat', fields: { rent: money, rentShare: fraction, electricityShare: fraction, sharedShare: fraction, firstMonth: orBlank(isSettleMonth) } },
-  cards: { key: () => true, fields: { cycleStart: day(28), dueDay: orBlank(day(31)), discountPct: orBlank(fraction) } },
+  months: { key: isSettleMonth, fields: { electricity: orBlank(money), received: orBlank(money), tab: yesNo } },
+  settings: { key: s => s === 'flat', fields: { rent: money, rentShare: fraction, electricityShare: fraction, sharedShare: fraction, myName: isName(20), roommateName: isName(20) } },
+  cards: { key: () => true, fields: { name: isName(40), cycleStart: orBlank(day(28)), dueDay: orBlank(day(31)), discountPct: orBlank(fraction), removed: yesNo } },
   loans: { key: isUuid, fields: { amount: paid, received: orBlank(money) } },
 }
 
 export const isFieldTable = (s: string): s is FieldTable => Object.hasOwn(FIELDS, s)
 
-export function parseField(table: string, key: string, b: unknown): { field: string; value: number | string | null } | null {
+export function parseField(table: string, key: string, b: unknown): { field: string; value: FieldValue } | null {
   if (!isFieldTable(table) || !isObject(b) || typeof b.field !== 'string') return null
   const { fields, key: isKey } = FIELDS[table]
   if (!isKey(key) || !Object.hasOwn(fields, b.field) || !fields[b.field](b.value)) return null
-  return { field: b.field, value: b.value as number | string | null }
+  return { field: b.field, value: b.value as FieldValue }
 }

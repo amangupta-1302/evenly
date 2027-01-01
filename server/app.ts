@@ -1,34 +1,21 @@
 import { getDatabase } from '@netlify/database'
 import { Hono } from 'hono'
-import { setCookie } from 'hono/cookie'
-import { checkPassword, makeToken, requireSession, SESSION_COOKIE, SESSION_MAX_AGE_S } from './auth'
-import { deleteRow, getData, saveExpense, saveLoan, setField, type DB } from './repo'
-import { isFieldTable, isUuid, parseExpense, parseField, parseLoan } from './validate'
+import { addCard, deleteRow, getData, saveExpense, saveLoan, setField, type DB } from './repo'
+import { isFieldTable, isUuid, parseCard, parseExpense, parseField, parseLoan } from './validate'
 
-// Match the raw path, as Netlify's router does: Hono's default decodes it, so /api/%6Cogin
-// would reach the login handler through the un-rate-limited api function.
-const app = new Hono({ getPath: req => new URL(req.url).pathname }).basePath('/api')
+const app = new Hono().basePath('/api')
 
-// Created on first use: it reads the Netlify environment, which unit tests don't have.
+// Created on first use: it reads NETLIFY_DB_URL, which mac.ts sets once the database is running.
 let database: DB | undefined
 export const db = () => (database ??= getDatabase())
 
-app.post('/login', async c => {
-  // Mint first: with SESSION_SECRET unset this throws (500) for every password, so the status never reveals a match.
-  const token = makeToken(process.env.SESSION_SECRET ?? '', Date.now())
-  const body = await c.req.json().catch(() => null)
-  const password = body?.password
-  if (typeof password !== 'string' || !checkPassword(password, process.env.APP_PASSWORD ?? '')) {
-    return c.body(null, 401)
-  }
-  setCookie(c, SESSION_COOKIE, token, {
-    httpOnly: true, secure: true, sameSite: 'Strict', path: '/', maxAge: SESSION_MAX_AGE_S,
-  })
-  return c.body(null, 204)
+// Postgres codes starting with 23 are its own rules saying no: the card's name is taken, or there's no such card.
+app.onError((e, c) => {
+  const { code } = (e.cause ?? e) as { code?: string } // db.sql wraps the database's error, db.pool doesn't
+  if (code?.startsWith('23')) return c.body(null, 400)
+  console.error(e)
+  return c.body(null, 500)
 })
-
-// Everything registered below this line needs a valid session cookie.
-app.use('*', requireSession)
 
 app.get('/data', async c => c.json(await getData(db()), 200, { 'Cache-Control': 'no-store' }))
 
@@ -50,10 +37,17 @@ app.put('/loans/:id', async c => {
   return c.body(null, 204)
 })
 
+app.post('/cards', async c => {
+  const card = parseCard(await c.req.json().catch(() => null))
+  if (!card) return c.body(null, 400)
+  await addCard(db(), card)
+  return c.body(null, 204)
+})
+
 app.delete('/:table{expenses|loans}/:id', async c => {
   const id = c.req.param('id')
   if (!isUuid(id)) return c.body(null, 404)
-  await deleteRow(db(), c.req.param('table') as 'expenses' | 'loans', id) // already gone is fine: the other device may have deleted it
+  await deleteRow(db(), c.req.param('table') as 'expenses' | 'loans', id) // already gone is fine
   return c.body(null, 204)
 })
 

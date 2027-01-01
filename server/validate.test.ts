@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { isUuid, parseExpense, parseField, parseLoan } from './validate'
+import { isUuid, parseCard, parseExpense, parseField, parseLoan } from './validate'
 
 const expense = {
   date: '2026-12-10', card: 'UPI', description: ' Tea ', category: 'Food & Dining', amount: 20,
@@ -15,7 +15,7 @@ test('expense: keeps known fields, trims the description', () => {
 test.each([
   ['not an object', null],
   ['impossible date', { ...expense, date: '2026-02-30' }],
-  ['unknown card', { ...expense, card: 'Visa' }],
+  ['no card', { ...expense, card: undefined }],
   ['unknown category', { ...expense, category: 'Misc' }],
   ['unknown person', { ...expense, who: 'Him' }],
   ['zero amount', { ...expense, amount: 0 }],
@@ -75,9 +75,25 @@ test('money: 2 decimals at most, so nothing is rounded behind your back', () => 
   }
 })
 
-test('the first month in the tabs is a real month or empty', () => {
-  for (const value of ['2027-01', null]) expect(parseField('settings', 'flat', { field: 'firstMonth', value })).toEqual({ field: 'firstMonth', value })
-  for (const value of ['2026-13', '2062-01', '', 202701, undefined]) expect(parseField('settings', 'flat', { field: 'firstMonth', value })).toBeNull()
+test('names: not blank, no spaces around them, 20 letters for a person and 40 for a card', () => {
+  for (const [table, key, field, max] of [['settings', 'flat', 'myName', 20], ['settings', 'flat', 'roommateName', 20], ['cards', 'UPI', 'name', 40]] as const) {
+    const ok = 'x'.repeat(max)
+    expect(parseField(table, key, { field, value: ok })).toEqual({ field, value: ok })
+    for (const value of ['', ' ', ' Asha', `${ok}x`, null, 5]) expect(parseField(table, key, { field, value })).toBeNull()
+  }
+})
+
+test('removing a card or a month is yes or no', () => {
+  for (const [table, key, field] of [['cards', 'UPI', 'removed'], ['months', '2026-12', 'tab']]) {
+    for (const value of [true, false]) expect(parseField(table, key, { field, value })).toEqual({ field, value })
+    for (const value of [null, 1, 'true']) expect(parseField(table, key, { field, value })).toBeNull()
+  }
+})
+
+test('new card: the name is trimmed, the cycle day can be empty', () => {
+  expect(parseCard({ name: ' HDFC ', cycleStart: null, extra: 1 })).toEqual({ name: 'HDFC', cycleStart: null })
+  expect(parseCard({ name: 'HDFC', cycleStart: 28 })).toEqual({ name: 'HDFC', cycleStart: 28 })
+  for (const bad of [null, { name: ' ', cycleStart: null }, { name: 'HDFC', cycleStart: 29 }, { name: 'HDFC' }]) expect(parseCard(bad)).toBeNull()
 })
 
 test('a bill can only go in a month the app could list', () => {

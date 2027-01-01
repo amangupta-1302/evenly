@@ -37,6 +37,7 @@ main { padding: 20px max(24px, 50% - 800px) 96px }
 .head:not(.section) { flex-wrap: wrap; justify-content: flex-end }
 .head h1 { margin: 0 auto 0 0 }
 .head.section { align-items: end; margin-top: 32px }
+.head.section .btn { flex: none }
 .head.section h2 { margin-top: 0; margin-bottom: 4px }
 main > p { margin-bottom: 10px }
 .wait { padding: 40vh 16px 0; text-align: center; color: var(--dim); animation: show .2s .4s backwards } /* a quick load never shows it */
@@ -44,8 +45,9 @@ main > p { margin-bottom: 10px }
 
 /* Buttons */
 .btn, .link, .nav a { transition: background-color .15s, color .15s, text-decoration-color .15s }
-.btn { min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-weight: 500; display: inline-flex; align-items: center; justify-content: center }
+.btn { min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-weight: 500; display: inline-flex; align-items: center; justify-content: center; color: inherit; text-decoration: none }
 .btn:hover { background: var(--head) }
+.btn[aria-current] { background: var(--pick) }
 .btn:disabled { opacity: .6; cursor: default }
 .btn.pri { background: var(--fill); border-color: var(--fill); color: var(--on-fill) }
 .btn.pri:hover { background: var(--fill-hover) }
@@ -108,6 +110,7 @@ main > .count { margin-bottom: 8px }
 td.in { background: var(--enter) }
 td.in:has(.entry) { padding: 0 }
 .entry { width: 100%; min-width: 84px; min-height: 36px; padding: 7px 10px; border: 0; background: var(--enter); text-align: right; font-variant-numeric: tabular-nums }
+.entry.text { min-width: 170px; text-align: left }
 .entry::placeholder { color: var(--hint) }
 .entry:focus-visible { outline-offset: -2px }
 .entry[aria-invalid=true] { box-shadow: inset 0 0 0 2px var(--red) }
@@ -121,10 +124,12 @@ td.in:has(.entry) { padding: 0 }
 .picks select:focus-visible { outline-offset: -2px }
 .picks .fig { font-size: 20px; color: var(--blue); font-variant-numeric: tabular-nums }
 .picks > :last-child > * { border-bottom: 0 }
-.rows { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; max-width: 460px }
+.rows { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; max-width: 510px }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-left: 12px }
 .row + .row { border-top: 1px solid var(--line) }
-.row .entry { width: 120px; flex: none }
+.row .entry { width: 170px; flex: none }
+.row .btn { margin: 5px }
+.row select { display: flex; align-items: center; min-height: 32px; margin-left: -8px; padding: 4px 8px; border: 1px solid var(--edge); border-radius: 8px; background: var(--bg) }
 
 /* Dropdown lists: drawn by the page for mouse users, so they stay inside the window. Phones and older browsers keep their own picker. */
 @supports (appearance: base-select) {
@@ -141,18 +146,14 @@ td.in:has(.entry) { padding: 0 }
 
 /* Charts: beside the table only when there's room to draw the labels at full size. */
 .duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; max-width: 714px }
-.duo.mine { max-width: 560px }
-.duo h2 { margin-top: 0 }
 @media (min-width: 720px) and (max-width: 1199px) { /* chart first, so a long table doesn't push it off the screen */
   .duo { gap: 0 }
   .duo > :first-child { display: contents }
-  .duo :is(h2, .scroll) { order: 1 }
+  .duo .scroll { order: 1 }
   .chart { margin-bottom: 28px }
 }
 @media (min-width: 1200px) {
-  .duo, .duo.mine { max-width: none }
-  .duo { grid-template-columns: minmax(300px, 400px) minmax(0, 714px) }
-  .duo.mine { grid-template-columns: minmax(380px, 460px) minmax(0, 520px) }
+  .duo { max-width: none; grid-template-columns: minmax(300px, 400px) minmax(0, 714px) }
 }
 .chart { border: 1px solid var(--line); border-radius: 8px; padding: 16px }
 .chart h3 { font-size: 15px; font-weight: 500; margin-bottom: 12px }
@@ -162,8 +163,20 @@ svg .sub { fill: var(--dim) }
 svg .name { font-weight: 500 }
 svg .big { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums }
 svg .lead { fill: none; stroke: var(--line) }
-svg .grid { stroke: var(--line) }
 .donut.phone { max-width: 280px; margin: auto }
+
+/* My Expenses: two tables side by side when there's room, and a list that starts folded. */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; max-width: 620px }
+.pair h2 { margin-top: 0 }
+@media (min-width: 1200px) { .pair { max-width: none; grid-template-columns: minmax(420px, 540px) minmax(0, 620px) } }
+.share { display: grid; grid-template-columns: minmax(40px, 1fr) 36px; align-items: center; gap: 10px; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums }
+.bar { height: 8px; border-radius: 4px; background: var(--head); overflow: hidden }
+.bar i { display: block; height: 100%; border-radius: 4px; background: var(--s1) }
+.fold { margin-top: 28px }
+.fold summary { width: max-content; max-width: 100%; padding: 11px 16px; border: 1px solid var(--line); border-radius: 8px; font-weight: 500; cursor: pointer }
+.fold summary:hover { background: var(--head) }
+.fold[open] summary { margin-bottom: 14px }
+.fold .count { margin-bottom: 8px }
 
 /* Forms: the title and the buttons stay in view while the fields scroll between them. */
 dialog { border: 1px solid light-dark(transparent, var(--line)); padding: 0 20px; width: min(520px, 100vw); max-width: 100vw; color: inherit; border-radius: 14px; background: var(--bg); box-shadow: 0 16px 48px rgb(0 0 0 / .22); overscroll-behavior: contain; scroll-padding: 80px 0 160px; transition: opacity .18s, translate .18s }
@@ -194,13 +207,6 @@ dialog h2 { margin: 0; font-size: 18px }
 .f.check { display: flex; align-items: center; gap: 10px; align-self: end; min-height: 44px }
 .check input { width: 22px; height: 22px }
 .summary { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 10px 12px; border-radius: 8px; background: var(--head); font-variant-numeric: tabular-nums }
-.unlock { max-width: 320px; margin: 14vh auto; padding: 0 16px; display: grid; gap: 14px }
-.unlock h1 { margin: 0 }
-.pw { position: relative }
-.pw .f input { padding-right: 44px }
-.pw svg { width: 20px }
-.pw input::-ms-reveal { display: none } /* Edge adds its own eye */
-.pw button { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--dim) }
 .toast { position: fixed; left: 50%; bottom: 96px; z-index: 9; max-width: 90vw; padding: 12px 18px; border-radius: 8px; background: var(--ink); color: var(--bg); opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity .2s, transform .2s }
 .toast.on { opacity: 1; transform: translate(-50%, 0) }
 body:has(dialog[open]) .toast { visibility: hidden } /* the form shows the same message itself */
@@ -211,7 +217,7 @@ body:has(dialog[open]) .toast { visibility: hidden } /* the form shows the same 
   .top { padding: 10px 16px }
   .nav { padding: 0 4px }
   main { padding: 16px 16px 100px }
-  .btn, .btn.edit, .entry, .link, .picks :is(span, select, b) { min-height: 44px }
+  .btn, .btn.edit, .entry, .link, .row select, .picks :is(span, select, b) { min-height: 44px }
   .filter, .wide .filter, .ticks label, .ticks label:first-child { min-height: 44px }
   .filter { white-space: nowrap }
   .ticks { font-size: 15px }
@@ -219,11 +225,11 @@ body:has(dialog[open]) .toast { visibility: hidden } /* the form shows the same 
   .count { min-height: 46px }
   .count .btn { min-height: 44px; margin-left: auto }
   .btn.icon { min-width: 44px }
-  .entry, .picks select { font-size: 16px } /* under 16px, iPhones zoom in on focus */
+  .entry, :is(.picks, .row) select { font-size: 16px } /* under 16px, iPhones zoom in on focus */
+  .row .entry { width: 120px }
   .tx td { padding-block: 0; height: 46px }
   .monthly .key:has(.link) { padding-block: 0 }
   .f.solo { grid-column: 1 / -1 } /* half a phone is too narrow for a card's name */
-  .scatter text { font-size: 18px } /* the chart is drawn at about 60% here */
   dialog { margin: auto auto 0; width: 100vw; max-height: 94dvh; border-radius: 14px 14px 0 0 }
   .stick { padding-bottom: 10px }
 }

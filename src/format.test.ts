@@ -5,6 +5,8 @@ test('a refused value says what is allowed', () => {
   expect(allowed('cycleStart')).toBe('Enter a whole number from 1 to 28.')
   expect(allowed('dueDay')).toBe('Enter a whole number from 1 to 31.')
   for (const field of ['rentShare', 'electricityShare', 'sharedShare', 'discountPct']) expect(allowed(field)).toBe('Enter a percentage from 0 to 100.')
+  expect(allowed('name')).toBe('Enter a name no other card has, 40 letters at most.')
+  for (const field of ['myName', 'roommateName']) expect(allowed(field)).toBe('Enter a name, 20 letters at most.')
   expect(allowed('amount')).toBe('Enter an amount from 0.01 to 10 crore, with 2 decimals at most.')
   for (const field of ['electricity', 'received', 'rent']) expect(allowed(field)).toBe('Enter an amount from 0 to 10 crore, with 2 decimals at most.')
 })

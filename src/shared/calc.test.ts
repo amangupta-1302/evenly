@@ -1,17 +1,18 @@
 import { expect, test } from 'vitest'
-import { byCategory, cardCycle, finalAmount, monthList, monthsInUse, myMonth, myShare, overDiscounted, ranked, roommateMonth, roommateOwes, settleMonth, statementCloses, stillOwed, sum, toCsv, yearAllowed } from './calc'
+import { byCategory, cardColour, cardCycle, finalAmount, monthList, monthsInUse, myMonth, myShare, overDiscounted, ranked, roommateMonth, roommateOwes, settleMonth, statementCloses, stillOwed, sum, toCsv, yearAllowed } from './calc'
 import type { Data, Expense } from './types'
 
 const J = 'Jupiter RuPay Card', S = 'Swiggy HDFC Card', A = 'Amazon ICICI Card'
 
 const data = (expenses: Expense[] = [], over: Partial<Data> = {}): Data => ({
   expenses,
-  months: [{ month: '2026-12', electricity: 1860, received: 15000 }],
-  settings: { rent: 18000, rentShare: 0.5, electricityShare: 0.5, sharedShare: 0.5, firstMonth: null },
+  months: [{ month: '2026-12', electricity: 1860, received: 15000, tab: null }],
+  settings: { rent: 18000, rentShare: 0.5, electricityShare: 0.5, sharedShare: 0.5, myName: 'Me', roommateName: 'Roommate' },
   cards: [
-    { name: J, cycleStart: 17, dueDay: null, discountPct: null },
-    { name: S, cycleStart: 23, dueDay: null, discountPct: null },
-    { name: A, cycleStart: 2, dueDay: null, discountPct: 0.05 },
+    { name: J, cycleStart: 17, dueDay: null, discountPct: null, removed: false },
+    { name: S, cycleStart: 23, dueDay: null, discountPct: null, removed: false },
+    { name: A, cycleStart: 2, dueDay: null, discountPct: 0.05, removed: false },
+    { name: 'UPI', cycleStart: null, dueDay: null, discountPct: null, removed: false },
   ],
   loans: [],
   ...over,
@@ -38,7 +39,7 @@ test("final amount: the card's default % applies only when both discounts are bl
 })
 
 test('who pays: roommate + me always add up to the final amount', () => {
-  const d = data([], { settings: { rent: 0, rentShare: 0.5, electricityShare: 0.5, sharedShare: 0.4, firstMonth: null } })
+  const d = data([], { settings: { ...data().settings, sharedShare: 0.4 } })
   for (const [who, his, mine] of [['Me', 0, 900], ['Roommate', 900, 0], ['Shared', 360, 540]] as const) {
     const e = exp({ who, discountPct: 0.1 })
     expect(roommateOwes(d, e)).toBe(his)
@@ -104,6 +105,15 @@ test('card cycle: raw amounts minus refunds, only from the open statement', () =
     exp({ date: '2026-12-20', card: S }),
   ])
   expect(cardCycle(d, d.cards[0], '2026-12-28')).toEqual({ closes: '2027-01-16', spent: 800 })
+  expect(cardCycle(d, d.cards[3], '2026-12-28')).toEqual({ closes: null, spent: null }) // no cycle day, no statement
+})
+
+test('card colours: by place, and they start again after the last', () => {
+  const [card] = data().cards
+  const d = data([], { cards: Array.from({ length: 10 }, (_, i) => ({ ...card, name: `Card ${i}` })) })
+  expect(cardColour(d, 'Card 0')).toBe('#dcd0f7')
+  expect(cardColour(d, 'Card 1')).not.toBe('#dcd0f7')
+  expect(cardColour(d, 'Card 9')).toBe('#dcd0f7')
 })
 
 test('months: run to Dec 2027, then keep going one month ahead of today', () => {
@@ -114,21 +124,29 @@ test('months: run to Dec 2027, then keep going one month ahead of today', () => 
 })
 
 test('months: one with a bill or a payment stays listed without expenses; a cleared one does not', () => {
-  const first = (electricity: number | null, received: number | null) => monthList(data([], { months: [{ month: '2026-09', electricity, received }] }), '2026-12-28')[0]
+  const first = (electricity: number | null, received: number | null) => monthList(data([], { months: [{ month: '2026-09', electricity, received, tab: null }] }), '2026-12-28')[0]
   expect([first(500, null), first(null, 0), first(null, null)]).toEqual(['2026-09', '2026-09', '2026-12'])
 })
 
-test('month tabs: every month with expenses, plus the current one, and always at least two', () => {
-  expect(monthsInUse(data([exp({ month: '2027-01' })]), '2026-12-28')).toEqual(['2026-12', '2027-01'])
+test('month tabs: this month, the next, and every month with expenses', () => {
   expect(monthsInUse(data(), '2026-12-28')).toEqual(['2026-12', '2027-01'])
-  expect(monthsInUse(data([exp(), exp({ month: '2027-01' })]), '2027-02-03')).toEqual(['2026-12', '2027-01', '2027-02'])
+  expect(monthsInUse(data([exp(), exp({ month: '2027-01' })]), '2027-02-03')).toEqual(['2026-12', '2027-01', '2027-02', '2027-03'])
 })
 
-test('a removed month leaves the tabs and the next one joins, but its amounts stay', () => {
+const tabs = (changes: Record<string, boolean>) => ({ months: Object.entries(changes).map(([month, tab]) => ({ month, electricity: null, received: null, tab })) })
+
+test('month tabs: any month can be added or removed, but one always stays', () => {
+  const used = [exp(), exp({ month: '2027-01' }), exp({ month: '2027-02' })]
+  expect(monthsInUse(data(used, tabs({ '2027-01': false })), '2027-02-03')).toEqual(['2026-12', '2027-02', '2027-03'])
+  expect(monthsInUse(data([], tabs({ '2026-06': true, '2027-09': true })), '2026-12-28')).toEqual(['2026-06', '2026-12', '2027-01', '2027-09'])
+  expect(monthsInUse(data([], tabs({ '2026-12': false, '2027-01': false })), '2026-12-28')).toEqual(['2026-12'])
+  expect(monthList(data([], tabs({ '2026-06': true })), '2026-12-28')[0]).toBe('2026-06') // so a bill can be typed for it
+})
+
+test('a removed month leaves the tabs, but its amounts stay', () => {
   const before = data([exp({ who: 'Shared' }), exp({ month: '2027-01' })])
-  const after = { ...before, settings: { ...before.settings, firstMonth: '2027-01' } }
+  const after = { ...before, months: before.months.map(m => ({ ...m, tab: false })) }
   expect(monthsInUse(after, '2027-01-05')).toEqual(['2027-01', '2027-02'])
-  expect(monthsInUse(after, '2026-12-28')).toEqual(['2027-01', '2027-02']) // removed before the month is over
   expect(monthList(after, '2027-01-05')).toEqual(monthList(before, '2027-01-05'))
   expect(roommateMonth(after, '2026-12')).toEqual(roommateMonth(before, '2026-12'))
   expect(myMonth(after, '2026-12')).toEqual(myMonth(before, '2026-12'))
@@ -148,6 +166,13 @@ test("CSV: a description can't run as a formula, and a refund's minus stays a nu
   for (const description of ['=1+1', '+91 98765', '-5 off', '@home']) {
     expect(toCsv(data([exp({ description, refund: true })])).split('\r\n')[1]).toMatch(new RegExp(`,'\\${description.replace('+1', '\\+1')},.*,-1000\\.00,`))
   }
+})
+
+test("CSV: shows the names you picked, and they can't run as formulas either", () => {
+  const d = data([exp({ card: '=1+1', who: 'Roommate' })], { settings: { ...data().settings, roommateName: '@Ravi' } })
+  const [head, row] = toCsv(d).split('\r\n')
+  expect(head).toContain(",'@Ravi owes,")
+  expect(row).toMatch(/^2026-12-10,'=1\+1,.*,'@Ravi,/)
 })
 
 test('CSV: one line per expense, quotes and commas survive', () => {

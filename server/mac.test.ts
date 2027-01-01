@@ -20,7 +20,7 @@ beforeAll(async () => {
   mkdirSync(web)
   writeFileSync(join(web, 'index.html'), '<title>Expenses</title>')
   writeFileSync(join(dir, 'private.txt'), 'private')
-  mac = await start({ dir, web, migrations: './netlify/database/migrations', port: 0 })
+  mac = await start({ dir, web, migrations: './server/migrations', port: 0 })
 })
 
 // fetch won't send a made-up Host or an uncleaned path, so go one level lower.
@@ -34,16 +34,34 @@ test('the page opens', async () => {
   expect(await res.text()).toBe('<title>Expenses</title>')
 })
 
-test('an expense saves and loads without a password', async () => {
+test('an expense saves and loads', async () => {
   const saved = await fetch(`${mac.url}/api/expenses/${ID}`, { method: 'PUT', body: JSON.stringify(tea), headers: { 'content-type': 'application/json' } })
   expect(saved.status).toBe(204)
   expect((await (await fetch(`${mac.url}/api/data`)).json()).expenses).toEqual([{ id: ID, ...tea }])
+})
+
+test('cards: any sign in a name works; a taken name or an unknown card is refused, not a crash', async () => {
+  const send = async (method: string, path: string, body: unknown) =>
+    (await fetch(mac.url + path, { method, body: JSON.stringify(body), headers: { 'content-type': 'application/json' } })).status
+  expect(await send('POST', '/api/cards', { name: 'HDFC 5% / new?', cycleStart: 5 })).toBe(204)
+  expect(await send('PATCH', `/api/cards/${encodeURIComponent('HDFC 5% / new?')}`, { field: 'name', value: 'HDFC' })).toBe(204)
+  expect(await send('POST', '/api/cards', { name: 'HDFC', cycleStart: null })).toBe(400)
+  expect(await send('PATCH', '/api/cards/HDFC', { field: 'name', value: 'UPI' })).toBe(400)
+  expect(await send('PUT', `/api/expenses/${ID}`, { ...tea, card: 'Visa' })).toBe(400)
 })
 
 test('a website posing as this Mac is refused', async () => {
   const port = new URL(mac.url).port
   expect(await raw('/api/data', `evil.example:${port}`)).toBe(403)
   expect(await raw('/api/data', `127.0.0.1:${port}`)).toBe(200)
+})
+
+test('a website open in the browser can’t change anything; the app’s own window can', async () => {
+  const addCard = async (origin: string, name: string) =>
+    (await fetch(`${mac.url}/api/cards`, { method: 'POST', body: JSON.stringify({ name, cycleStart: 1 }), headers: { 'content-type': 'text/plain', origin } })).status
+  expect(await addCard('https://evil.example', 'Fake')).toBe(403)
+  expect(await addCard('null', 'Fake too')).toBe(403) // what a sandboxed frame sends
+  expect(await addCard(mac.url, 'Real')).toBe(204)
 })
 
 test('only files in the web folder are served', async () => {
@@ -53,7 +71,7 @@ test('only files in the web folder are served', async () => {
 
 test('a second copy is refused before it touches the data', async () => {
   const other = temp()
-  await expect(start({ dir: other, web, migrations: './netlify/database/migrations', port: Number(new URL(mac.url).port) })).rejects.toThrow('EADDRINUSE')
+  await expect(start({ dir: other, web, migrations: './server/migrations', port: Number(new URL(mac.url).port) })).rejects.toThrow('EADDRINUSE')
   expect(readdirSync(other)).toEqual([])
 })
 

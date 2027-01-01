@@ -10,13 +10,13 @@ mkdir -p "$app/Contents/MacOS" "$res"
 
 npm run build
 npx vite build -c macapp/vite.config.ts --outDir "$res/server"
-# The engine that wrote the data. The other pglite in node_modules is an older Postgres that can't open it.
+# The engine that wrote the data. A different Postgres version can't open it.
 pglite=node_modules/@netlify/database-dev/node_modules/@electric-sql/pglite/dist
 cp "$pglite/pglite.wasm" "$pglite/pglite.data" "$res/server/"
 cp -R dist "$res/web"
-cp -R netlify/database/migrations "$res/migrations"
+cp -R server/migrations "$res/migrations"
 cp macapp/Info.plist "$app/Contents/"
-sips -s format icns public/icon-512.png --out "$res/Expenses.icns" >/dev/null
+sips -s format icns macapp/icon-512.png --out "$res/Expenses.icns" >/dev/null
 swiftc -O -parse-as-library -swift-version 5 macapp/Expenses.swift -o "$app/Contents/MacOS/Expenses"
 codesign --force --sign - "$app"
 

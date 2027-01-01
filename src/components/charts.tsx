@@ -53,23 +53,3 @@ export function Donut({ title, rows, labels }: { title: string; rows: Row[]; lab
     </svg>
   )
 }
-
-export function Scatter({ rows }: { rows: Row[] }) {
-  const points = ranked(rows)
-  const maxX = Math.max(5000, Math.ceil((points[0]?.value ?? 0) / 5000) * 5000), maxY = Math.max(0.1, Math.ceil((points[0]?.share ?? 0) * 10) / 10)
-  const x = (v: number) => 48 + (400 * Math.max(0, v)) / maxX, y = (v: number) => 230 - (190 * Math.max(0, v)) / maxY
-  return (
-    <svg className="scatter" viewBox="-12 0 492 284" role="img" aria-label="Share by amount I spent">
-      <text x="8" y="20" className="name">Share by I spent</text>
-      {[0, 0.25, 0.5, 0.75, 1].map(t => (
-        <g key={t}>
-          <line x1="48" x2="448" y1={y(maxY * t)} y2={y(maxY * t)} className="grid" />
-          <text x="40" y={y(maxY * t) + 4} textAnchor="end" className="sub">{percent(maxY * t)}</text>
-          <text x={x(maxX * t)} y="250" textAnchor="middle" className="sub">{rupees(maxX * t)}</text>
-        </g>
-      ))}
-      {points.map(p => <circle key={p.name} cx={x(p.value)} cy={y(p.share)} r="5" fill="var(--s1)"><title>{`${p.name}: ${rupees(p.value)}, ${percent(p.share)}`}</title></circle>)}
-      <text x="248" y="272" textAnchor="middle" className="sub">I spent</text>
-    </svg>
-  )
-}

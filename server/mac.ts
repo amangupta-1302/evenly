@@ -1,6 +1,5 @@
 // The Mac app's server: the built screens and the API, for this Mac only. macapp/Expenses.swift opens it in a window.
 import { NetlifyDB } from '@netlify/database-dev'
-import { randomUUID } from 'node:crypto'
 import { constants, cpSync, existsSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage } from 'node:http'
@@ -8,11 +7,8 @@ import type { AddressInfo } from 'node:net'
 import { homedir } from 'node:os'
 import { extname, join } from 'node:path'
 import app, { db } from './app'
-import { makeToken } from './auth'
 
-const TYPES: Record<string, string> = {
-  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json',
-}
+const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
 
 // Call only while the database is closed: a copy taken mid-write may not open again.
 export function backUp(dir: string, day: string) {
@@ -26,18 +22,18 @@ export function backUp(dir: string, day: string) {
 }
 
 export async function start({ dir, web, migrations, port }: { dir: string; web: string; migrations: string; port: number }) {
-  process.env.SESSION_SECRET = randomUUID()
-
+  // No login here: the app asks for Touch ID before it starts this server.
   async function answer(req: IncomingMessage): Promise<Response> {
     // Any website can point its own name at this Mac; only the app's window uses this address.
     if (req.headers.host !== new URL(url).host) return new Response(null, { status: 403 })
+    // Browsers add the sending site's address to every change, so a website can't make one here.
+    if ((req.headers.origin ?? url) !== url) return new Response(null, { status: 403 })
     const { pathname } = new URL(req.url!, url)
     if (pathname.startsWith('/api/')) {
       const body = Buffer.concat(await req.toArray())
       return app.fetch(new Request(url + pathname, {
         method: req.method,
-        // No password on your own Mac, so every request arrives signed in.
-        headers: { 'content-type': 'application/json', cookie: `et_session=${makeToken(process.env.SESSION_SECRET!, Date.now())}` },
+        headers: { 'content-type': 'application/json' },
         body: body.length ? body : undefined,
       }))
     }

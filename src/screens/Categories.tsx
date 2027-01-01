@@ -2,12 +2,11 @@ import type { ScreenProps } from '../App'
 import { colour, Donut } from '../components/charts'
 import { Figure, Pick, Table } from '../components/ui'
 import { monthName, percent, rupees, today } from '../format'
-import { byCategory, monthsInUse, ranked, sum, type Whose } from '../shared/calc'
+import { byCategory, monthsInUse, ranked, sum, whoName, type Whose } from '../shared/calc'
 import Transactions from './Transactions'
 
-const TITLE: Record<Whose, string> = { Me: 'My spend', Roommate: 'Roommate’s spend', Both: 'Combined spend' }
-
 export default function Categories({ data, view, setView, onEdit }: ScreenProps) {
+  const TITLE: Record<Whose, string> = { Me: 'My spend', Roommate: `${data.settings.roommateName}’s spend`, Both: 'Combined spend' }
   const rows = byCategory(data, view.month, view.whose)
   const total = rupees(sum(rows, r => r.value))
   const title = `${TITLE[view.whose]} in ${monthName(view.month)}`
@@ -18,7 +17,7 @@ export default function Categories({ data, view, setView, onEdit }: ScreenProps)
         <div>
           <div className="picks">
             <Pick label="Month" value={view.month} options={monthsInUse(data, today())} name={monthName} onChange={month => setView({ month })} />
-            <Pick label="Whose spend" value={view.whose} options={Object.keys(TITLE)} onChange={whose => setView({ whose: whose as Whose })} />
+            <Pick label="Whose spend" value={view.whose} options={Object.keys(TITLE)} name={whose => whoName(data, whose as Whose)} onChange={whose => setView({ whose: whose as Whose })} />
             <Figure label="Total" value={total} />
           </div>
           <Table

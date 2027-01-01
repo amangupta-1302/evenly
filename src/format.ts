@@ -16,12 +16,13 @@ export const today = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD 
 // What to say when a yellow field's value is refused. The limits themselves are in server/validate.ts.
 const LIMITS: Record<string, string> = {
   cycleStart: 'a whole number from 1 to 28', dueDay: 'a whole number from 1 to 31', amount: 'an amount from 0.01 to 10 crore, with 2 decimals at most',
+  name: 'a name no other card has, 40 letters at most', myName: 'a name, 20 letters at most', roommateName: 'a name, 20 letters at most',
 }
 export const allowed = (field: string) =>
   `Enter ${LIMITS[field] ?? (/Share|Pct/.test(field) ? 'a percentage from 0 to 100' : 'an amount from 0 to 10 crore, with 2 decimals at most')}.`
 
 // What the yellow fields show and read. A blank field is null; percentages are typed as 10, stored as 0.1.
-export const toText = (v: number | null, isPercent = false) => (v === null ? '' : String(isPercent ? +(v * 100).toFixed(4) : v))
+export const toText = (v: number | string | null, isPercent = false) => (v === null ? '' : String(isPercent ? +(Number(v) * 100).toFixed(4) : v))
 export function fromText(text: string, isPercent = false): number | null {
   const t = text.replaceAll(',', '').trim()
   if (t === '') return null

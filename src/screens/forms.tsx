@@ -1,15 +1,15 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { putExpense, putLoan, removeRow } from '../api'
+import { postCard, putExpense, putLoan, removeRow } from '../api'
 import type { Save } from '../App'
 import { Dialog } from '../components/ui'
-import { fromText, monthName, rupeesExact, toText, today } from '../format'
-import { finalAmount, FIRST_YEAR, lastYear, monthList, myShare, overDiscounted, roommateOwes, settleMonth, yearAllowed } from '../shared/calc'
-import { CARDS, CATEGORIES, WHO } from '../shared/lists'
+import { allowed, fromText, monthName, rupeesExact, toText, today } from '../format'
+import { finalAmount, FIRST_YEAR, lastYear, monthList, myShare, overDiscounted, roommateOwes, settleMonth, whoName, yearAllowed } from '../shared/calc'
+import { CATEGORIES, WHO } from '../shared/lists'
 import type { Data, Expense, Loan, Who } from '../shared/types'
 
 const dateLimits = () => ({ min: `${FIRST_YEAR}-01-01`, max: `${lastYear(today())}-12-31` })
 
-// Dialog, fields, error line and buttons shared by both forms.
+// Dialog, fields, error line and buttons shared by the forms.
 function RowForm({ title, what, saved, save, onSave, onDelete, onClose, summary, children }: {
   title: string; what: string; saved: string; save: Save; onSave: () => Promise<void>; onDelete?: () => Promise<void>
   onClose: () => void; summary?: ReactNode; children: ReactNode
@@ -51,8 +51,10 @@ function RowForm({ title, what, saved, save, onSave, onDelete, onClose, summary,
 export function ExpenseForm({ data, expense, save, onClose }: { data: Data; expense: Expense | null; save: Save; onClose: () => void }) {
   // The id is made here, once, so pressing Save again after a lost connection can't add the expense twice.
   const [id] = useState(() => expense?.id ?? crypto.randomUUID())
+  // A removed card is only offered on an expense that already has it.
+  const cards = data.cards.filter(c => !c.removed || c.name === expense?.card).map(c => c.name)
   const [f, setF] = useState(() => {
-    const e = expense ?? { date: today(), card: 'Jupiter RuPay Card', description: '', category: 'Food & Dining', amount: null, discountPct: null, discountRs: null, refund: false, who: 'Me' as Who, month: settleMonth(data, today(), 'Jupiter RuPay Card') }
+    const e = expense ?? { date: today(), card: cards[0], description: '', category: 'Food & Dining', amount: null, discountPct: null, discountRs: null, refund: false, who: 'Me' as Who, month: settleMonth(data, today(), cards[0]) }
     return { date: e.date, card: e.card, description: e.description, category: e.category, refund: e.refund, who: e.who, month: e.month, amount: toText(e.amount), discountPct: toText(e.discountPct, true), discountRs: toText(e.discountRs) }
   })
   const set = (change: Partial<typeof f>) => setF(old => ({ ...old, ...change }))
@@ -75,7 +77,7 @@ export function ExpenseForm({ data, expense, save, onClose }: { data: Data; expe
       summary={
         <p className="summary" aria-live="polite">
           {row.amount > 0
-            ? <><span>Final <b>{rupeesExact(finalAmount(data, row))}</b></span><span>You <b>{rupeesExact(myShare(data, row))}</b></span><span>Roommate <b>{rupeesExact(roommateOwes(data, row))}</b></span></>
+            ? <><span>Final <b>{rupeesExact(finalAmount(data, row))}</b></span><span>You <b>{rupeesExact(myShare(data, row))}</b></span><span>{data.settings.roommateName} <b>{rupeesExact(roommateOwes(data, row))}</b></span></>
             : 'Enter an amount to see the split'}
         </p>
       }
@@ -85,7 +87,7 @@ export function ExpenseForm({ data, expense, save, onClose }: { data: Data; expe
       <label className="f full"><span>Description</span>
         <input maxLength={200} pattern=".*\S.*" title="A few words" required value={f.description} onChange={e => set({ description: e.target.value })} /></label>
       <label className="f solo"><span>Card</span>
-        <select value={f.card} onChange={e => setWhen(f.date, e.target.value)}>{Object.keys(CARDS).map(c => <option key={c}>{c}</option>)}</select></label>
+        <select value={f.card} onChange={e => setWhen(f.date, e.target.value)}>{cards.map(c => <option key={c}>{c}</option>)}</select></label>
       <label className="f solo"><span>Category</span>
         <select value={f.category} onChange={e => set({ category: e.target.value })}>{Object.keys(CATEGORIES).map(c => <option key={c}>{c}</option>)}</select></label>
       <label className="f"><span>Date</span>
@@ -94,7 +96,7 @@ export function ExpenseForm({ data, expense, save, onClose }: { data: Data; expe
         <select value={f.month} onChange={e => { setAuto(false); set({ month: e.target.value }) }}>{months.map(m => <option key={m} value={m}>{monthName(m)}</option>)}</select></label>
       <fieldset className="f full who"><legend>Who used it</legend>
         {(Object.keys(WHO) as Who[]).map(w => (
-          <label key={w}><input type="radio" name="who" checked={f.who === w} onChange={() => set({ who: w })} /><span>{w}</span></label>
+          <label key={w}><input type="radio" name="who" checked={f.who === w} onChange={() => set({ who: w })} /><span>{whoName(data, w)}</span></label>
         ))}
       </fieldset>
       <label className="f"><span>Discount %</span>
@@ -103,6 +105,20 @@ export function ExpenseForm({ data, expense, save, onClose }: { data: Data; expe
         <input type="number" inputMode="decimal" min="0" step="0.01" ref={el => el?.setCustomValidity(overDiscounted(row) ? 'The discount is more than the amount.' : '')}
           value={f.discountRs} onChange={e => set({ discountRs: e.target.value })} /></label>
       <label className="f check"><input type="checkbox" checked={f.refund} onChange={e => set({ refund: e.target.checked })} /><span>This is a refund</span></label>
+    </RowForm>
+  )
+}
+
+export function CardForm({ save, onClose }: { save: Save; onClose: () => void }) {
+  const [name, setName] = useState('')
+  const [start, setStart] = useState('')
+  return (
+    <RowForm title="Add card" what="card" saved="Card added" save={(action, done) => save(action, done, allowed('name'))}
+      onSave={() => postCard({ name, cycleStart: fromText(start) })} onClose={onClose}>
+      <label className="f full"><span>Name</span>
+        <input maxLength={40} pattern=".*\S.*" title="A name" required data-first value={name} onChange={e => setName(e.target.value)} /></label>
+      <label className="f full"><span>Day its billing cycle starts, 1 to 28 (leave empty for UPI or cash)</span>
+        <input type="number" inputMode="numeric" min="1" max="28" value={start} onChange={e => setStart(e.target.value)} /></label>
     </RowForm>
   )
 }

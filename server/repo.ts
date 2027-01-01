@@ -1,5 +1,5 @@
 import type { getDatabase } from '@netlify/database'
-import type { Card, Data, Expense, FieldTable, Loan, Month, Settings } from '../src/shared/types'
+import type { Card, Data, Expense, FieldTable, FieldValue, Loan, Month, Settings } from '../src/shared/types'
 
 export type DB = ReturnType<typeof getDatabase>
 
@@ -10,13 +10,13 @@ export async function getData(db: DB): Promise<Data> {
       SELECT id, to_char(spent_on, 'YYYY-MM-DD') AS date, card, description, category, amount::float8 AS amount,
              discount_pct::float8 AS "discountPct", discount_rs::float8 AS "discountRs", refund, who, settle_month AS month
       FROM expenses ORDER BY spent_on DESC, added_order DESC`.execute(),
-    db.sql<Month>`SELECT month, electricity::float8 AS electricity, received::float8 AS received FROM months ORDER BY month`.execute(),
+    db.sql<Month>`SELECT month, electricity::float8 AS electricity, received::float8 AS received, tab FROM months ORDER BY month`.execute(),
     db.sql<Settings>`
       SELECT rent::float8 AS rent, rent_share::float8 AS "rentShare", electricity_share::float8 AS "electricityShare", shared_share::float8 AS "sharedShare",
-             first_month AS "firstMonth"
+             my_name AS "myName", roommate_name AS "roommateName"
       FROM settings`.execute(),
     db.sql<Card>`
-      SELECT name, cycle_start AS "cycleStart", due_day AS "dueDay", discount_pct::float8 AS "discountPct" FROM cards ORDER BY position`.execute(),
+      SELECT name, cycle_start AS "cycleStart", due_day AS "dueDay", discount_pct::float8 AS "discountPct", removed FROM cards ORDER BY position`.execute(),
     db.sql<Loan>`
       SELECT id, to_char(lent_on, 'YYYY-MM-DD') AS date, person, reason, amount::float8 AS amount, received::float8 AS received
       FROM loans ORDER BY lent_on DESC, added_order DESC`.execute(),
@@ -44,6 +44,10 @@ export async function saveLoan(db: DB, l: Loan): Promise<void> {
       lent_on = EXCLUDED.lent_on, person = EXCLUDED.person, reason = EXCLUDED.reason, amount = EXCLUDED.amount, received = EXCLUDED.received`.execute()
 }
 
+export async function addCard(db: DB, c: Pick<Card, 'name' | 'cycleStart'>): Promise<void> {
+  await db.pool.query('INSERT INTO cards (name, cycle_start, position) SELECT $1, $2::int, max(position) + 1 FROM cards', [c.name, c.cycleStart])
+}
+
 export async function deleteRow(db: DB, table: 'expenses' | 'loans', id: string): Promise<void> {
   await db.pool.query(`DELETE FROM ${table} WHERE id = $1::uuid`, [id])
 }
@@ -52,11 +56,12 @@ const KEY: Record<FieldTable, string> = { months: 'month', settings: 'id', cards
 // The only names that ever reach the SQL text below; anything else is undefined and throws.
 const COLUMN: Record<string, string> = {
   electricity: 'electricity', received: 'received', rent: 'rent', rentShare: 'rent_share', electricityShare: 'electricity_share',
-  sharedShare: 'shared_share', firstMonth: 'first_month', cycleStart: 'cycle_start', dueDay: 'due_day', discountPct: 'discount_pct', amount: 'amount',
+  sharedShare: 'shared_share', myName: 'my_name', roommateName: 'roommate_name', tab: 'tab',
+  name: 'name', cycleStart: 'cycle_start', dueDay: 'due_day', discountPct: 'discount_pct', removed: 'removed', amount: 'amount',
 }
 
 // One field at a time, so saving the bill can't put back an old "received" amount.
-export async function setField(db: DB, table: FieldTable, key: string, field: string, value: number | string | null): Promise<boolean> {
+export async function setField(db: DB, table: FieldTable, key: string, field: string, value: FieldValue): Promise<boolean> {
   const column = COLUMN[field]
   if (!column) throw new Error(`Unknown field ${field}`)
   const query = table === 'months'

@@ -1,4 +1,5 @@
-// The Mac app: starts the server in server/mac.ts, shows it in a window, and stops it on quit.
+// The Mac app: asks for Touch ID, starts the server in server/mac.ts, shows it in a window, and stops it on quit.
+import LocalAuthentication
 import SwiftUI
 import WebKit
 
@@ -33,6 +34,19 @@ final class Main: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDel
         web.uiDelegate = self
         web.navigationDelegate = self
 
+        // Ask before the server starts: once it runs, any browser on this Mac can open its address.
+        Task { @MainActor in
+            do {
+                if try await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "open your expenses") { startServer() }
+            } catch LAError.userCancel {
+                NSApp.terminate(nil)
+            } catch {
+                fail(error.localizedDescription)
+            }
+        }
+    }
+
+    private func startServer() {
         let log = NSHomeDirectory() + "/Library/Logs/Expenses.log"
         FileManager.default.createFile(atPath: log, contents: nil)
         server.executableURL = URL(fileURLWithPath: "/opt/homebrew/bin/node")

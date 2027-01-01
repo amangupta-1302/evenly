@@ -15,15 +15,17 @@ export interface Expense {
   month: string // the month it is settled in
 }
 
-export interface Month { month: string; electricity: number | null; received: number | null }
+// tab: true = added to the tabs by hand, false = removed from them, null = the app decides.
+export interface Month { month: string; electricity: number | null; received: number | null; tab: boolean | null }
 
-// Months before firstMonth were removed from the tabs; null = none were.
-export interface Settings { rent: number; rentShare: number; electricityShare: number; sharedShare: number; firstMonth: string | null }
+export interface Settings { rent: number; rentShare: number; electricityShare: number; sharedShare: number; myName: string; roommateName: string }
 
-export interface Card { name: string; cycleStart: number; dueDay: number | null; discountPct: number | null }
+// No cycleStart = no statement, like UPI. A removed card stays here, so its past expenses keep their numbers and colour.
+export interface Card { name: string; cycleStart: number | null; dueDay: number | null; discountPct: number | null; removed: boolean }
 
 export interface Loan { id: string; date: string; person: string; reason: string; amount: number; received: number | null }
 
 export interface Data { expenses: Expense[]; months: Month[]; settings: Settings; cards: Card[]; loans: Loan[] }
 
 export type FieldTable = 'months' | 'settings' | 'cards' | 'loans'
+export type FieldValue = number | string | boolean | null

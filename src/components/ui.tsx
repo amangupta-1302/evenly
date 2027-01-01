@@ -4,7 +4,7 @@ import { sum } from '../shared/calc'
 
 type Value = string | number | null
 // value is what the column is filtered and sorted by. A column without one has no filter.
-export interface Col<T> { head: string; cell: (row: T) => ReactNode; value?: (row: T) => Value; num?: boolean; kind?: 'in' | 'strong' | 'key' | 'dim' }
+export interface Col<T> { head: string; cell: (row: T) => ReactNode; value?: (row: T) => Value; num?: boolean; kind?: 'in' | 'strong' | 'key' | 'key in' | 'dim' }
 type Ticked = Record<string, Value[] | undefined> // by column name; missing = not filtered
 
 export const passing = <T,>(rows: T[], cols: Col<T>[], ticked: Ticked): T[] =>
@@ -66,7 +66,7 @@ export function Table<T>({ label, cols, rows, rowKey, className, foot, total }: 
           <thead>
             <tr>
               {cols.map(c => (
-                <th key={c.head} scope="col" className={c.num ? 'num' : c.kind === 'key' ? 'key' : undefined}>
+                <th key={c.head} scope="col" className={c.num ? 'num' : c.kind?.startsWith('key') ? 'key' : undefined}>
                   {c.value ? <Filter col={c} value={c.value} rows={rows} ticked={ticked[c.head]} onTick={next => setTicked({ ...ticked, [c.head]: next })} /> : c.head}
                 </th>
               ))}
@@ -90,6 +90,13 @@ export const editCol = <T,>(name: (row: T) => string, onEdit: (row: T) => void):
   head: 'Edit', cell: r => <button type="button" className="btn edit" aria-label={`Edit ${name(r)}`} onClick={() => onEdit(r)}>Edit</button>,
 })
 
+// Takes a card or a month out of use, or brings it back. The only one left can't be removed.
+export function RemoveButton({ name, removed, only, big, onSet }: { name: string; removed: boolean; only: boolean; big?: boolean; onSet: (removed: boolean) => void }) {
+  const word = removed ? 'Put back' : 'Remove'
+  if (only && !removed) return null
+  return <button type="button" className={big ? 'btn' : 'btn edit'} aria-label={`${word} ${name}`} onClick={() => onSet(!removed)}>{big ? `${word} ${name}` : word}</button>
+}
+
 export const Chip = ({ text, colour }: { text: string; colour: string }) => <span className="chip" style={{ '--c': colour } as CSSProperties}>{text}</span>
 
 export function Pick({ label, value, options, name = o => o, onChange }: {
@@ -106,8 +113,8 @@ export function Pick({ label, value, options, name = o => o, onChange }: {
 export const Figure = ({ label, value }: { label: string; value: string }) => <div><span>{label}</span><b className="fig">{value}</b></div>
 
 // A yellow "you fill this in" cell. Saves when you leave it or press Enter; keeps what you typed if saving fails.
-export function Entry({ label, value, isPercent, onSave }: {
-  label: string; value: number | null; isPercent?: boolean; onSave: (value: number | null) => Promise<boolean>
+export function Entry({ label, value, isPercent, isText, onSave }: {
+  label: string; value: Value; isPercent?: boolean; isText?: boolean; onSave: (value: Value) => Promise<boolean>
 }) {
   const [draft, setDraft] = useState<string | null>(null) // null = showing the saved value
   const [bad, setBad] = useState(false)
@@ -119,7 +126,7 @@ export function Entry({ label, value, isPercent, onSave }: {
     const before = saving.current
     const save = async () => {
       await before
-      return (!before && draft.trim() === toText(value, isPercent)) || onSave(fromText(draft, isPercent))
+      return (!before && draft.trim() === toText(value, isPercent)) || onSave(isText ? draft.trim() : fromText(draft, isPercent))
     }
     const mine = (saving.current = save())
     const saved = await mine
@@ -131,8 +138,8 @@ export function Entry({ label, value, isPercent, onSave }: {
 
   return (
     <input
-      className="entry"
-      inputMode="decimal"
+      className={isText ? 'entry text' : 'entry'}
+      inputMode={isText ? 'text' : 'decimal'}
       autoComplete="off"
       placeholder="enter"
       aria-label={label}

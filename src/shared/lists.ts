@@ -1,15 +1,9 @@
 import type { Who } from './types'
 
-// The Sheet's own names and label colours.
-export const CARDS: Record<string, string> = {
-  'Jupiter RuPay Card': '#dcd0f7',
-  'Swiggy HDFC Card': '#c0e6c4',
-  'Amazon ICICI Card': '#fad4bc',
-  UPI: '#c5dcf7',
-  'Debit card': '#b6e5df',
-  Cash: '#dfdeda',
-}
+// By a card's place in the list; after the last, they start again.
+export const CARD_COLOURS = ['#dcd0f7', '#c0e6c4', '#fad4bc', '#c5dcf7', '#b6e5df', '#dfdeda', '#f5cadf', '#f7dc7d', '#f2a9a4']
 
+// Each category and its label colour.
 export const CATEGORIES: Record<string, string> = {
   'Food & Dining': '#fad4bc',
   Groceries: '#c0e6c4',

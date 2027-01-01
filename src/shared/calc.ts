@@ -1,6 +1,6 @@
-// The Sheet's formulas. Everything shown in the app is worked out here from the raw rows.
-import { CATEGORIES } from './lists'
-import type { Card, Data, Expense, Loan } from './types'
+// Every formula. Everything shown in the app is worked out here from the raw rows.
+import { CARD_COLOURS, CATEGORIES } from './lists'
+import type { Card, Data, Expense, Loan, Month, Who } from './types'
 
 export type Whose = 'Me' | 'Roommate' | 'Both'
 export interface Row { name: string; value: number }
@@ -11,6 +11,8 @@ const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toI
 const parts = (date: string) => date.split('-').map(Number)
 export const addMonths = (month: string, n: number) => { const [y, m] = parts(month); return iso(y, m - 1 + n, 1).slice(0, 7) }
 const cardOf = (d: Data, name: string): Card | undefined => d.cards.find(c => c.name === name)
+export const cardColour = (d: Data, name: string): string => CARD_COLOURS.at(d.cards.findIndex(c => c.name === name) % CARD_COLOURS.length)!
+export const whoName = (d: Data, who: Who | Whose): string => (who === 'Me' ? d.settings.myName : who === 'Roommate' ? d.settings.roommateName : who)
 
 export function finalAmount(d: Data, e: Expense): number {
   const pct = e.discountPct ?? (e.discountRs === null ? cardOf(d, e.card)?.discountPct ?? 0 : 0)
@@ -32,10 +34,10 @@ export const amountFor = (d: Data, whose: Whose) => (e: Expense): number =>
   whose === 'Me' ? myShare(d, e) : whose === 'Roommate' ? roommateOwes(d, e) : finalAmount(d, e)
 
 export function statementCloses(d: Data, date: string, cardName: string): string | null {
-  const card = cardOf(d, cardName)
-  if (!card) return null
+  const start = cardOf(d, cardName)?.cycleStart
+  if (!start) return null
   const [y, m, day] = parts(date)
-  return iso(y, m - 1 + (day >= card.cycleStart ? 1 : 0), card.cycleStart - 1)
+  return iso(y, m - 1 + (day >= start ? 1 : 0), start - 1)
 }
 
 // The day before the close, so a statement closing on the 1st settles with the month it covers.
@@ -57,7 +59,8 @@ export const stillOwed = (loans: Loan[]): number => sum(loans, l => Math.max(0, 
 
 export const inMonth =(d: Data, month: string): Expense[] => d.expenses.filter(e => e.month === month)
 
-const monthOf = (d: Data, month: string) => d.months.find(m => m.month === month) ?? { month, electricity: null, received: null }
+const monthOf = (d: Data, month: string): Month => d.months.find(m => m.month === month) ?? { month, electricity: null, received: null, tab: null }
+export const isRemoved = (d: Data, month: string): boolean => monthOf(d, month).tab === false
 
 export function roommateMonth(d: Data, month: string) {
   const { electricity: bill, received } = monthOf(d, month)
@@ -88,34 +91,37 @@ export function ranked(rows: Row[]) {
   return rows.filter(r => Math.abs(r.value) >= 0.5).sort((a, b) => b.value - a.value).map(r => ({ ...r, share: share(r) }))
 }
 
-export function cardCycle(d: Data, card: Card, today: string): { closes: string; spent: number } {
-  const closes = statementCloses(d, today, card.name)!
+export function cardCycle(d: Data, card: Card, today: string): { closes: string | null; spent: number | null } {
+  const closes = statementCloses(d, today, card.name)
+  if (!closes) return { closes, spent: null }
   const open = d.expenses.filter(e => e.card === card.name && statementCloses(d, e.date, e.card) === closes)
   return { closes, spent: sum(open, e => (e.refund ? -e.amount : e.amount)) }
 }
 
 export function monthList(d: Data, today: string): string[] {
-  const used = [...d.expenses, ...d.months.filter(m => m.electricity !== null || m.received !== null)].map(x => x.month)
+  const used = [...d.expenses, ...d.months.filter(m => m.electricity !== null || m.received !== null || m.tab)].map(x => x.month)
   const last = ['2027-12', addMonths(today, 1), ...used].sort().at(-1)!
   const list = [['2026-12', ...used].sort()[0]]
   while (list.at(-1)! < last) list.push(addMonths(list.at(-1)!, 1))
   return list
 }
 
-// The month after the first is always there, so removing one brings in the next before it has any expenses.
+// The month tabs: this month, the next, any with expenses and any added by hand, without the removed ones.
 export function monthsInUse(d: Data, today: string): string[] {
-  const used = [today.slice(0, 7), ...d.expenses.map(e => e.month)].sort()
-  const first = d.settings.firstMonth ?? used[0]
-  return [...new Set([first, addMonths(first, 1), ...used])].filter(m => m >= first).sort()
+  const now = today.slice(0, 7)
+  const all = [now, addMonths(now, 1), ...d.expenses.map(e => e.month), ...d.months.filter(m => m.tab).map(m => m.month)]
+  const shown = [...new Set(all)].filter(m => !isRemoved(d, m)).sort()
+  return shown.length ? shown : [now] // the screens always need a month to show
 }
 
 export function toCsv(d: Data): string {
   const cell = (v: string | number | null) => { const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s }
-  const head = ['Date', 'Card', 'Description', 'Category', 'Amount', 'Discount %', 'Discount ₹', 'Refund?', 'Final amount', 'Who used it', 'Roommate owes', 'Settle month', 'Statement closes', 'My share']
+  const typed = (s: string) => s.replace(/^[=+\-@]/, "'$&") // or Excel would run it as a formula
+  const head = ['Date', 'Card', 'Description', 'Category', 'Amount', 'Discount %', 'Discount ₹', 'Refund?', 'Final amount', 'Who used it', typed(`${whoName(d, 'Roommate')} owes`), 'Settle month', 'Statement closes', 'My share']
   const rows = d.expenses.map(e => [
-    e.date, e.card, e.description.replace(/^[=+\-@]/, "'$&"), // or Excel would run it as a formula
+    e.date, typed(e.card), typed(e.description),
     e.category, e.amount, e.discountPct === null ? null : +(e.discountPct * 100).toFixed(4), e.discountRs, e.refund ? 'Yes' : null,
-    finalAmount(d, e).toFixed(2), e.who, roommateOwes(d, e).toFixed(2), e.month, statementCloses(d, e.date, e.card), myShare(d, e).toFixed(2),
+    finalAmount(d, e).toFixed(2), typed(whoName(d, e.who)), roommateOwes(d, e).toFixed(2), e.month, statementCloses(d, e.date, e.card), myShare(d, e).toFixed(2),
   ])
   return [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n')
 }
